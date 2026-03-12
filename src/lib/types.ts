@@ -20,6 +20,7 @@ export interface ListingWithDomain {
     category: string;
     length: number;
     owner_id: string;
+    resolved_address: string | null;
   } | null;
 }
 

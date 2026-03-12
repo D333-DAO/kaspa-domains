@@ -8,7 +8,7 @@ export function useListings() {
     queryFn: async (): Promise<ListingWithDomain[]> => {
       const { data, error } = await supabase
         .from("listings")
-        .select("*, domains(id, name, category, length, owner_id)")
+        .select("*, domains(id, name, category, length, owner_id, resolved_address)")
         .eq("active", true)
         .order("listed_at", { ascending: false });
       if (error) throw error;
@@ -25,7 +25,7 @@ export function useListing(listingId: string | undefined) {
       if (!listingId) return null;
       const { data, error } = await supabase
         .from("listings")
-        .select("*, domains(id, name, category, length, owner_id)")
+        .select("*, domains(id, name, category, length, owner_id, resolved_address)")
         .eq("id", listingId)
         .single();
       if (error) throw error;
@@ -41,7 +41,7 @@ export function useFeaturedListings() {
     queryFn: async (): Promise<ListingWithDomain[]> => {
       const { data, error } = await supabase
         .from("listings")
-        .select("*, domains(id, name, category, length, owner_id)")
+        .select("*, domains(id, name, category, length, owner_id, resolved_address)")
         .eq("active", true)
         .eq("featured", true)
         .order("views", { ascending: false })

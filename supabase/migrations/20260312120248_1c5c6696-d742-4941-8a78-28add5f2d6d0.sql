@@ -1,0 +1,1 @@
+ALTER TABLE public.domains ADD COLUMN resolved_address text DEFAULT NULL;

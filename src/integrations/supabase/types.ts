@@ -24,6 +24,7 @@ export type Database = {
           name: string
           owner_id: string
           registered_at: string
+          resolved_address: string | null
           updated_at: string
         }
         Insert: {
@@ -35,6 +36,7 @@ export type Database = {
           name: string
           owner_id: string
           registered_at?: string
+          resolved_address?: string | null
           updated_at?: string
         }
         Update: {
@@ -46,6 +48,7 @@ export type Database = {
           name?: string
           owner_id?: string
           registered_at?: string
+          resolved_address?: string | null
           updated_at?: string
         }
         Relationships: []

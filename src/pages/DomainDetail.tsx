@@ -137,6 +137,14 @@ export default function DomainDetail() {
                     <p className="text-sm font-medium text-foreground">{item.value}</p>
                   </div>
                 ))}
+                {domain.resolved_address && (
+                  <div className="col-span-2">
+                    <p className="text-xs text-muted-foreground mb-0.5">Resolves To</p>
+                    <p className="text-sm font-medium text-foreground font-mono break-all">
+                      {domain.resolved_address}
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </div>
