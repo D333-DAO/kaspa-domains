@@ -165,7 +165,7 @@ export default function Profile() {
             {connected && (
               <div className="mt-6 pt-5 border-t border-border flex flex-col sm:flex-row sm:items-center gap-3">
                 <Wallet className="h-4 w-4 text-muted-foreground shrink-0" />
-                <span className="text-sm text-muted-foreground font-mono break-all">{address}</span>
+                <KasAddress userId={user.id} address={address} truncate={16} className="text-sm font-mono" />
                 <span className="text-sm font-semibold tabular-nums text-foreground sm:ml-auto">
                   {balance.toLocaleString()} KAS
                 </span>
