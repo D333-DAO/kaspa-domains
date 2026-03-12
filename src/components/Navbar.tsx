@@ -1,0 +1,118 @@
+import { Link, useLocation } from "react-router-dom";
+import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useWallet } from "@/lib/wallet-context";
+import { useState } from "react";
+
+const NAV_ITEMS = [
+  { to: "/", label: "Home", icon: Home },
+  { to: "/marketplace", label: "Marketplace", icon: Store },
+  { to: "/sell", label: "Sell", icon: Tag },
+  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+];
+
+export default function Navbar() {
+  const { connected, address, balance, connect, disconnect } = useWallet();
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <>
+      <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
+        <div className="mx-auto max-w-7xl flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-sm">.K</span>
+            </div>
+            <span className="font-bold text-lg text-foreground tracking-tight hidden sm:block">KasNames</span>
+          </Link>
+
+          <div className="hidden md:flex items-center gap-1">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  location.pathname === item.to
+                    ? "text-primary bg-secondary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                }`}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {connected ? (
+              <div className="flex items-center gap-3">
+                <div className="hidden sm:flex flex-col items-end">
+                  <span className="text-xs text-muted-foreground">Balance</span>
+                  <span className="text-sm font-semibold tabular-nums text-foreground">
+                    {balance.toLocaleString()} KAS
+                  </span>
+                </div>
+                <Button variant="outline" size="sm" onClick={disconnect} className="gap-2">
+                  <Wallet className="h-4 w-4" />
+                  <span className="hidden sm:inline">{address?.slice(0, 10)}...{address?.slice(-4)}</span>
+                  <span className="sm:hidden">Connected</span>
+                </Button>
+              </div>
+            ) : (
+              <Button onClick={connect} size="sm" className="gap-2">
+                <Wallet className="h-4 w-4" />
+                Connect Wallet
+              </Button>
+            )}
+            <button
+              className="md:hidden p-2 text-muted-foreground hover:text-foreground"
+              onClick={() => setMobileOpen(!mobileOpen)}
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
+        </div>
+
+        {mobileOpen && (
+          <div className="md:hidden border-t border-border bg-background px-4 py-3 space-y-1">
+            {NAV_ITEMS.map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={() => setMobileOpen(false)}
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  location.pathname === item.to
+                    ? "text-primary bg-secondary"
+                    : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+                }`}
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </nav>
+
+      {/* Mobile bottom nav */}
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background/95 backdrop-blur-xl">
+        <div className="flex items-center justify-around h-14">
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.to}
+              to={item.to}
+              className={`flex flex-col items-center gap-0.5 px-3 py-1.5 text-xs font-medium transition-colors ${
+                location.pathname === item.to
+                  ? "text-primary"
+                  : "text-muted-foreground"
+              }`}
+            >
+              <item.icon className="h-5 w-5" />
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+}
