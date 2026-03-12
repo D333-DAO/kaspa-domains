@@ -14,7 +14,245 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      domains: {
+        Row: {
+          category: string
+          created_at: string
+          expires_at: string | null
+          id: string
+          length: number
+          name: string
+          owner_id: string
+          registered_at: string
+          updated_at: string
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          length: number
+          name: string
+          owner_id: string
+          registered_at?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          length?: number
+          name?: string
+          owner_id?: string
+          registered_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      listings: {
+        Row: {
+          active: boolean | null
+          bids_count: number | null
+          created_at: string
+          currency: string
+          domain_id: string
+          expires_at: string | null
+          featured: boolean | null
+          highest_bid: number | null
+          id: string
+          is_auction: boolean
+          listed_at: string
+          price: number
+          seller_id: string
+          updated_at: string
+          views: number | null
+        }
+        Insert: {
+          active?: boolean | null
+          bids_count?: number | null
+          created_at?: string
+          currency?: string
+          domain_id: string
+          expires_at?: string | null
+          featured?: boolean | null
+          highest_bid?: number | null
+          id?: string
+          is_auction?: boolean
+          listed_at?: string
+          price: number
+          seller_id: string
+          updated_at?: string
+          views?: number | null
+        }
+        Update: {
+          active?: boolean | null
+          bids_count?: number | null
+          created_at?: string
+          currency?: string
+          domain_id?: string
+          expires_at?: string | null
+          featured?: boolean | null
+          highest_bid?: number | null
+          id?: string
+          is_auction?: boolean
+          listed_at?: string
+          price?: number
+          seller_id?: string
+          updated_at?: string
+          views?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listings_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "domains"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      offers: {
+        Row: {
+          amount: number
+          created_at: string
+          currency: string
+          domain_id: string
+          id: string
+          listing_id: string
+          message: string | null
+          offerer_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          currency?: string
+          domain_id: string
+          id?: string
+          listing_id: string
+          message?: string | null
+          offerer_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          currency?: string
+          domain_id?: string
+          id?: string
+          listing_id?: string
+          message?: string | null
+          offerer_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "offers_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "domains"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "offers_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          balance: number | null
+          created_at: string
+          display_name: string | null
+          id: string
+          updated_at: string
+          user_id: string
+          wallet_address: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          balance?: number | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id: string
+          wallet_address?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          balance?: number | null
+          created_at?: string
+          display_name?: string | null
+          id?: string
+          updated_at?: string
+          user_id?: string
+          wallet_address?: string | null
+        }
+        Relationships: []
+      }
+      transactions: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          currency: string
+          domain_id: string
+          id: string
+          listing_id: string | null
+          price: number
+          seller_id: string
+          status: string
+          tx_hash: string | null
+        }
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          currency?: string
+          domain_id: string
+          id?: string
+          listing_id?: string | null
+          price: number
+          seller_id: string
+          status?: string
+          tx_hash?: string | null
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          currency?: string
+          domain_id?: string
+          id?: string
+          listing_id?: string | null
+          price?: number
+          seller_id?: string
+          status?: string
+          tx_hash?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "transactions_domain_id_fkey"
+            columns: ["domain_id"]
+            isOneToOne: false
+            referencedRelation: "domains"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "transactions_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
