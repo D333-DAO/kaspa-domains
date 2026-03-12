@@ -1,14 +1,21 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Eye, Gavel, Tag } from "lucide-react";
-import type { Domain } from "@/lib/mock-data";
+import type { ListingWithDomain } from "@/lib/types";
 
 interface DomainCardProps {
-  domain: Domain;
+  listing: ListingWithDomain;
   index?: number;
 }
 
-export default function DomainCard({ domain, index = 0 }: DomainCardProps) {
+export default function DomainCard({ listing, index = 0 }: DomainCardProps) {
+  const domain = listing.domains;
+  if (!domain) return null;
+
+  const displayPrice = listing.is_auction
+    ? listing.highest_bid ?? listing.price
+    : listing.price;
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -16,21 +23,21 @@ export default function DomainCard({ domain, index = 0 }: DomainCardProps) {
       transition={{ duration: 0.3, delay: index * 0.04, ease: [0.25, 0.1, 0.25, 1] }}
     >
       <Link
-        to={`/domain/${domain.id}`}
+        to={`/domain/${listing.id}`}
         className="block rounded-xl bg-card p-4 card-shadow hover:card-shadow-hover transition-shadow duration-250 group"
       >
         <div className="flex items-start justify-between mb-3">
           <div className="flex items-center gap-2">
-            {domain.isAuction ? (
+            {listing.is_auction ? (
               <Gavel className="h-4 w-4 text-accent" />
             ) : (
               <Tag className="h-4 w-4 text-muted-foreground" />
             )}
             <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">
-              {domain.isAuction ? "Auction" : "Fixed Price"}
+              {listing.is_auction ? "Auction" : "Fixed Price"}
             </span>
           </div>
-          {domain.featured && (
+          {listing.featured && (
             <span className="text-[10px] font-semibold uppercase tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-full">
               Featured
             </span>
@@ -48,22 +55,22 @@ export default function DomainCard({ domain, index = 0 }: DomainCardProps) {
         <div className="flex items-end justify-between">
           <div>
             <p className="text-xs text-muted-foreground mb-0.5">
-              {domain.isAuction ? "Current Bid" : "Price"}
+              {listing.is_auction ? "Current Bid" : "Price"}
             </p>
             <p className="text-base font-bold tabular-nums text-foreground">
-              {(domain.isAuction ? domain.highestBid ?? domain.price : domain.price).toLocaleString()}{" "}
+              {Number(displayPrice).toLocaleString()}{" "}
               <span className="text-xs font-medium text-muted-foreground">KAS</span>
             </p>
           </div>
           <div className="flex items-center gap-1 text-muted-foreground">
             <Eye className="h-3.5 w-3.5" />
-            <span className="text-xs tabular-nums">{domain.views.toLocaleString()}</span>
+            <span className="text-xs tabular-nums">{(listing.views ?? 0).toLocaleString()}</span>
           </div>
         </div>
 
-        {domain.isAuction && domain.bids != null && (
+        {listing.is_auction && listing.bids_count != null && listing.bids_count > 0 && (
           <p className="text-xs text-muted-foreground mt-2">
-            {domain.bids} bid{domain.bids !== 1 ? "s" : ""}
+            {listing.bids_count} bid{listing.bids_count !== 1 ? "s" : ""}
           </p>
         )}
       </Link>

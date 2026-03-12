@@ -3,8 +3,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { useWallet } from "@/lib/wallet-context";
-import { supabase } from "@/lib/supabase";
-import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -33,12 +33,19 @@ interface MyOffer {
 }
 
 export default function Dashboard() {
-  const { user, profile } = useAuth();
-  const { connected, connect, balance } = useWallet();
+  const { user, profile, updateWallet } = useAuth();
+  const { connected, connect, balance, address, connecting } = useWallet();
   const [domains, setDomains] = useState<MyDomain[]>([]);
   const [listings, setListings] = useState<MyListing[]>([]);
   const [offers, setOffers] = useState<MyOffer[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Sync wallet address to profile
+  useEffect(() => {
+    if (connected && address && user && profile?.wallet_address !== address) {
+      updateWallet(address);
+    }
+  }, [connected, address, user, profile?.wallet_address]);
 
   useEffect(() => {
     if (!user) return;
@@ -92,10 +99,10 @@ export default function Dashboard() {
           {/* Overview Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
             {[
-              { icon: Globe, label: "My Domains", value: domains.length.toString() },
-              { icon: Tag, label: "Active Listings", value: listings.filter((l) => l.active).length.toString() },
-              { icon: TrendingUp, label: "Total Views", value: listings.reduce((s, l) => s + (l.views || 0), 0).toLocaleString() },
-              { icon: Gavel, label: "Open Offers", value: offers.filter((o) => o.status === "pending").length.toString() },
+              { icon: Globe, label: "My Domains", value: loading ? "—" : domains.length.toString() },
+              { icon: Tag, label: "Active Listings", value: loading ? "—" : listings.filter((l) => l.active).length.toString() },
+              { icon: TrendingUp, label: "Total Views", value: loading ? "—" : listings.reduce((s, l) => s + (l.views || 0), 0).toLocaleString() },
+              { icon: Gavel, label: "Open Offers", value: loading ? "—" : offers.filter((o) => o.status === "pending").length.toString() },
             ].map((card) => (
               <div key={card.label} className="rounded-xl bg-card card-shadow p-4">
                 <div className="flex items-center gap-3 mb-2">
@@ -115,16 +122,22 @@ export default function Dashboard() {
               <div>
                 <h2 className="text-lg font-semibold text-foreground mb-1">Wallet</h2>
                 {connected ? (
-                  <p className="text-sm text-muted-foreground font-mono break-all">
-                    {profile?.wallet_address || "No wallet linked"}
-                  </p>
+                  <div>
+                    <p className="text-sm text-muted-foreground font-mono break-all">
+                      {address}
+                    </p>
+                    <p className="text-sm font-semibold tabular-nums text-foreground mt-1">
+                      {balance.toLocaleString()} KAS
+                    </p>
+                  </div>
                 ) : (
-                  <p className="text-sm text-muted-foreground">Connect your Kaspa wallet to enable transactions.</p>
+                  <p className="text-sm text-muted-foreground">Connect your KasWare wallet to enable transactions.</p>
                 )}
               </div>
               {!connected && (
-                <Button onClick={connect} size="sm" className="gap-2">
-                  <Wallet className="h-4 w-4" /> Connect
+                <Button onClick={connect} size="sm" className="gap-2" disabled={connecting}>
+                  {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
+                  Connect
                 </Button>
               )}
             </div>
@@ -139,7 +152,9 @@ export default function Dashboard() {
               </Button>
             </div>
             {loading ? (
-              <p className="text-muted-foreground text-sm py-4">Loading...</p>
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
             ) : domains.length === 0 ? (
               <p className="text-muted-foreground text-sm py-4">
                 You haven't registered any domains yet.{" "}
@@ -179,7 +194,11 @@ export default function Dashboard() {
                 <Link to="/sell">New Listing</Link>
               </Button>
             </div>
-            {listings.length === 0 ? (
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : listings.length === 0 ? (
               <p className="text-muted-foreground text-sm py-4">No active listings.</p>
             ) : (
               <div className="overflow-x-auto">
@@ -241,7 +260,11 @@ export default function Dashboard() {
           {/* Offers */}
           <div className="rounded-2xl bg-card card-shadow p-6">
             <h2 className="text-lg font-semibold text-foreground mb-4">Your Offers</h2>
-            {offers.length === 0 ? (
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+              </div>
+            ) : offers.length === 0 ? (
               <p className="text-muted-foreground text-sm py-4">No offers made yet.</p>
             ) : (
               <div className="overflow-x-auto">

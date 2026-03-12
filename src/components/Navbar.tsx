@@ -14,7 +14,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Navbar() {
-  const { connected, address, balance, connect, disconnect } = useWallet();
+  const { connected, address, balance, connect, disconnect, connecting } = useWallet();
   const { user, profile, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -71,9 +71,9 @@ export default function Navbar() {
                     <span className="sm:hidden">Wallet</span>
                   </Button>
                 ) : (
-                  <Button variant="outline" size="sm" onClick={connect} className="gap-2">
+                  <Button variant="outline" size="sm" onClick={connect} disabled={connecting} className="gap-2">
                     <Wallet className="h-4 w-4" />
-                    <span className="hidden sm:inline">Connect Wallet</span>
+                    <span className="hidden sm:inline">{connecting ? "Connecting..." : "Connect Wallet"}</span>
                   </Button>
                 )}
                 <Button variant="ghost" size="sm" onClick={handleSignOut} className="gap-2 text-muted-foreground">
