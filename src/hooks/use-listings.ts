@@ -8,7 +8,7 @@ export function useListings() {
     queryFn: async (): Promise<ListingWithDomain[]> => {
       const { data, error } = await supabase
         .from("listings")
-        .select("*, domains(id, name, category, length, owner_id)")
+        .select("*, domains(id, name, category, length, owner_id, resolved_address)")
         .eq("active", true)
         .order("listed_at", { ascending: false });
       if (error) throw error;
