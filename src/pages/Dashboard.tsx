@@ -41,6 +41,8 @@ export default function Dashboard() {
   const [listings, setListings] = useState<MyListing[]>([]);
   const [offers, setOffers] = useState<MyOffer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingDomainId, setEditingDomainId] = useState<string | null>(null);
+  const [editAddress, setEditAddress] = useState("");
 
   // Sync wallet address to profile
   useEffect(() => {
