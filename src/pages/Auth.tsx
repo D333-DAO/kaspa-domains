@@ -150,7 +150,6 @@ export default function Auth() {
                 {mode === "login" ? "Don't have an account? Sign up" : "Already have an account? Sign in"}
               </button>
             )}
-            </button>
           </div>
         </div>
       </motion.div>
