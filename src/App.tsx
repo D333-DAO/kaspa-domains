@@ -18,6 +18,7 @@ const Sell = lazy(() => import("@/pages/Sell"));
 const Dashboard = lazy(() => import("@/pages/Dashboard"));
 const Register = lazy(() => import("@/pages/Register"));
 const Auth = lazy(() => import("@/pages/Auth"));
+const Profile = lazy(() => import("@/pages/Profile"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 const queryClient = new QueryClient({
