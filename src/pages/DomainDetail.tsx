@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Eye, Gavel, Tag, Clock, User, Loader2 } from "
 import { Button } from "@/components/ui/button";
 import { useListing } from "@/hooks/use-listings";
 import { useWallet } from "@/lib/wallet-context";
+import { KasAddress } from "@/components/KasAddress";
 import { toast } from "sonner";
 import { useState } from "react";
 
