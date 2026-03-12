@@ -53,11 +53,13 @@ export default function Auth() {
           <div className="h-12 w-12 rounded-xl bg-primary flex items-center justify-center mx-auto mb-4">
             <span className="text-primary-foreground font-bold text-lg">.K</span>
           </div>
-          <h1 className="text-2xl font-bold text-foreground">
-            {mode === "login" ? "Welcome Back" : "Create Account"}
+           <h1 className="text-2xl font-bold text-foreground">
+            {mode === "forgot" ? "Reset Password" : mode === "login" ? "Welcome Back" : "Create Account"}
           </h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {mode === "login"
+            {mode === "forgot"
+              ? "We'll send you a link to reset your password"
+              : mode === "login"
               ? "Sign in to manage your .kas domains"
               : "Join KasNames to start trading domains"}
           </p>
