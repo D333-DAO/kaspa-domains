@@ -1,7 +1,8 @@
-import { Link, useLocation } from "react-router-dom";
-import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, LogOut, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
+import { useAuth } from "@/lib/auth-context";
 import { useState } from "react";
 
 const NAV_ITEMS = [
@@ -14,8 +15,16 @@ const NAV_ITEMS = [
 
 export default function Navbar() {
   const { connected, address, balance, connect, disconnect } = useWallet();
+  const { user, profile, signOut } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleSignOut = async () => {
+    disconnect();
+    await signOut();
+    navigate("/");
+  };
 
   return (
     <>
@@ -45,24 +54,39 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center gap-3">
-            {connected ? (
+            {user ? (
               <div className="flex items-center gap-3">
-                <div className="hidden sm:flex flex-col items-end">
-                  <span className="text-xs text-muted-foreground">Balance</span>
-                  <span className="text-sm font-semibold tabular-nums text-foreground">
-                    {balance.toLocaleString()} KAS
-                  </span>
-                </div>
-                <Button variant="outline" size="sm" onClick={disconnect} className="gap-2">
-                  <Wallet className="h-4 w-4" />
-                  <span className="hidden sm:inline">{address?.slice(0, 10)}...{address?.slice(-4)}</span>
-                  <span className="sm:hidden">Connected</span>
+                {connected && (
+                  <div className="hidden sm:flex flex-col items-end">
+                    <span className="text-xs text-muted-foreground">Balance</span>
+                    <span className="text-sm font-semibold tabular-nums text-foreground">
+                      {balance.toLocaleString()} KAS
+                    </span>
+                  </div>
+                )}
+                {connected ? (
+                  <Button variant="outline" size="sm" onClick={disconnect} className="gap-2">
+                    <Wallet className="h-4 w-4" />
+                    <span className="hidden sm:inline">{address?.slice(0, 10)}...{address?.slice(-4)}</span>
+                    <span className="sm:hidden">Wallet</span>
+                  </Button>
+                ) : (
+                  <Button variant="outline" size="sm" onClick={connect} className="gap-2">
+                    <Wallet className="h-4 w-4" />
+                    <span className="hidden sm:inline">Connect Wallet</span>
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={handleSignOut} className="gap-2 text-muted-foreground">
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign Out</span>
                 </Button>
               </div>
             ) : (
-              <Button onClick={connect} size="sm" className="gap-2">
-                <Wallet className="h-4 w-4" />
-                Connect Wallet
+              <Button asChild size="sm" className="gap-2">
+                <Link to="/auth">
+                  <LogIn className="h-4 w-4" />
+                  Sign In
+                </Link>
               </Button>
             )}
             <button

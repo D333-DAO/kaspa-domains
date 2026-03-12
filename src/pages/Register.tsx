@@ -1,8 +1,9 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, CheckCircle2, XCircle, Loader2, Sparkles, ArrowRight, Wallet } from "lucide-react";
+import { Search, CheckCircle2, XCircle, Loader2, Sparkles, ArrowRight, Wallet, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useWallet } from "@/lib/wallet-context";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
 import { MOCK_DOMAINS } from "@/lib/mock-data";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -18,8 +19,14 @@ const PRICING_TIERS = [
 ];
 
 function getPrice(name: string) {
-  const tier = PRICING_TIERS.find((t) => name.length <= t.maxLength)!;
-  return tier;
+  return PRICING_TIERS.find((t) => name.length <= t.maxLength)!;
+}
+
+function categorize(name: string): string {
+  if (/^\d+$/.test(name)) return "Numbers";
+  if (name.length <= 3) return "Short";
+  if (name.length <= 4) return "Brandable";
+  return "Dictionary";
 }
 
 const POPULAR_SUGGESTIONS = [
@@ -27,60 +34,86 @@ const POPULAR_SUGGESTIONS = [
 ];
 
 export default function Register() {
-  const { connected, connect } = useWallet();
+  const { user } = useAuth();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [checkedName, setCheckedName] = useState("");
+  const [registering, setRegistering] = useState(false);
 
-  const takenNames = useMemo(
-    () => new Set(MOCK_DOMAINS.map((d) => d.name.replace(".kas", "").toLowerCase())),
-    []
+  // Also track listings from mock data for marketplace links
+  const mockListed = MOCK_DOMAINS.find(
+    (d) => status === "taken" && d.name.replace(".kas", "").toLowerCase() === checkedName
   );
 
   const cleanName = query.trim().toLowerCase().replace(/\.kas$/, "").replace(/[^a-z0-9]/g, "");
 
-  const handleSearch = () => {
+  const handleSearch = async () => {
     if (!cleanName || cleanName.length < 1) return;
     setStatus("searching");
     setCheckedName(cleanName);
 
-    // Simulate lookup delay
-    setTimeout(() => {
-      if (takenNames.has(cleanName)) {
-        setStatus("taken");
-      } else {
-        setStatus("available");
-      }
-    }, 800);
+    // Check database first
+    const { data } = await supabase
+      .from("domains")
+      .select("id")
+      .eq("name", `${cleanName}.kas`)
+      .maybeSingle();
+
+    if (data) {
+      setStatus("taken");
+    } else {
+      // Also check mock data
+      const inMock = MOCK_DOMAINS.some(
+        (d) => d.name.replace(".kas", "").toLowerCase() === cleanName
+      );
+      setStatus(inMock ? "taken" : "available");
+    }
   };
 
-  const handleRegister = () => {
-    if (!connected) {
-      connect();
-      return;
+  const handleRegister = async () => {
+    if (!user) return;
+    setRegistering(true);
+    try {
+      const { error } = await supabase.from("domains").insert({
+        name: `${checkedName}.kas`,
+        owner_id: user.id,
+        category: categorize(checkedName),
+        length: checkedName.length,
+      });
+      if (error) throw error;
+      const tier = getPrice(checkedName);
+      toast.success(`${checkedName}.kas registered!`, {
+        description: `You minted ${checkedName}.kas for ${tier.price.toLocaleString()} KAS.`,
+      });
+      setStatus("registered");
+    } catch (err: any) {
+      toast.error(err.message || "Registration failed");
+    } finally {
+      setRegistering(false);
     }
-    const tier = getPrice(checkedName);
-    toast.success(`${checkedName}.kas registered!`, {
-      description: `You minted ${checkedName}.kas for ${tier.price.toLocaleString()} KAS.`,
-    });
-    setStatus("registered");
   };
 
   const handleSuggestion = (name: string) => {
     setQuery(name);
     setCheckedName(name);
     setStatus("searching");
-    setTimeout(() => {
-      setStatus(takenNames.has(name) ? "taken" : "available");
-    }, 600);
+    // Quick check
+    const inMock = MOCK_DOMAINS.some(
+      (d) => d.name.replace(".kas", "").toLowerCase() === name
+    );
+    if (inMock) {
+      setStatus("taken");
+      return;
+    }
+    supabase
+      .from("domains")
+      .select("id")
+      .eq("name", `${name}.kas`)
+      .maybeSingle()
+      .then(({ data }) => setStatus(data ? "taken" : "available"));
   };
 
   const tier = checkedName ? getPrice(checkedName) : null;
-
-  // Find the matching listed domain if taken
-  const listedDomain = status === "taken"
-    ? MOCK_DOMAINS.find((d) => d.name.replace(".kas", "").toLowerCase() === checkedName)
-    : null;
 
   return (
     <div className="pt-20 pb-20 md:pb-8 min-h-screen">
@@ -184,13 +217,13 @@ export default function Register() {
               {status === "available" && tier && (
                 <div className="space-y-6">
                   <div className="flex items-start gap-4">
-                    <div className="h-12 w-12 rounded-xl bg-green-500/10 flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="h-6 w-6 text-green-500" />
+                    <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="h-6 w-6 text-primary" />
                     </div>
                     <div>
                       <h2 className="text-xl font-bold text-foreground">
                         {checkedName}.kas
-                        <span className="ml-2 text-sm font-medium text-green-500">Available!</span>
+                        <span className="ml-2 text-sm font-medium text-primary">Available!</span>
                       </h2>
                       <p className="text-sm text-muted-foreground mt-1">
                         This domain is unclaimed and ready to be registered.
@@ -217,24 +250,31 @@ export default function Register() {
                     <p>• Can be listed for sale on the marketplace after registration</p>
                   </div>
 
-                  <Button
-                    size="lg"
-                    variant="hero"
-                    className="w-full h-12 rounded-xl gap-2"
-                    onClick={handleRegister}
-                  >
-                    {connected ? (
-                      <>
-                        Register {checkedName}.kas
-                        <ArrowRight className="h-4 w-4" />
-                      </>
-                    ) : (
-                      <>
-                        <Wallet className="h-4 w-4" />
-                        Connect Wallet to Register
-                      </>
-                    )}
-                  </Button>
+                  {user ? (
+                    <Button
+                      size="lg"
+                      variant="hero"
+                      className="w-full h-12 rounded-xl gap-2"
+                      onClick={handleRegister}
+                      disabled={registering}
+                    >
+                      {registering ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          Register {checkedName}.kas
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <Button asChild size="lg" variant="hero" className="w-full h-12 rounded-xl gap-2">
+                      <Link to="/auth">
+                        <LogIn className="h-4 w-4" />
+                        Sign In to Register
+                      </Link>
+                    </Button>
+                  )}
                 </div>
               )}
 
@@ -251,25 +291,25 @@ export default function Register() {
                       </h2>
                       <p className="text-sm text-muted-foreground mt-1">
                         This domain is already registered.
-                        {listedDomain && " But it's available on the marketplace!"}
+                        {mockListed && " But it's available on the marketplace!"}
                       </p>
                     </div>
                   </div>
 
-                  {listedDomain && (
+                  {mockListed && (
                     <div className="rounded-xl bg-secondary/50 p-4 flex items-center justify-between">
                       <div>
                         <p className="text-xs text-muted-foreground mb-1">Marketplace Price</p>
                         <p className="text-2xl font-bold tabular-nums text-foreground">
-                          {(listedDomain.isAuction
-                            ? listedDomain.highestBid ?? listedDomain.price
-                            : listedDomain.price
+                          {(mockListed.isAuction
+                            ? mockListed.highestBid ?? mockListed.price
+                            : mockListed.price
                           ).toLocaleString()}{" "}
                           <span className="text-sm font-medium text-muted-foreground">KAS</span>
                         </p>
                       </div>
                       <Button asChild size="sm" className="gap-2">
-                        <Link to={`/domain/${listedDomain.id}`}>
+                        <Link to={`/domain/${mockListed.id}`}>
                           View Listing <ArrowRight className="h-3.5 w-3.5" />
                         </Link>
                       </Button>
@@ -277,12 +317,9 @@ export default function Register() {
                   )}
 
                   <div>
-                    <p className="text-xs text-muted-foreground mb-3 font-medium">
-                      Try a similar name:
-                    </p>
+                    <p className="text-xs text-muted-foreground mb-3 font-medium">Try a similar name:</p>
                     <div className="flex flex-wrap gap-2">
                       {[`${checkedName}x`, `the${checkedName}`, `${checkedName}dao`, `my${checkedName}`]
-                        .filter((s) => !takenNames.has(s))
                         .slice(0, 3)
                         .map((s) => (
                           <button
@@ -300,8 +337,8 @@ export default function Register() {
 
               {status === "registered" && (
                 <div className="text-center space-y-4 py-4">
-                  <div className="h-16 w-16 rounded-2xl bg-green-500/10 flex items-center justify-center mx-auto">
-                    <CheckCircle2 className="h-8 w-8 text-green-500" />
+                  <div className="h-16 w-16 rounded-2xl bg-primary/10 flex items-center justify-center mx-auto">
+                    <CheckCircle2 className="h-8 w-8 text-primary" />
                   </div>
                   <div>
                     <h2 className="text-2xl font-bold text-foreground">{checkedName}.kas is yours!</h2>
