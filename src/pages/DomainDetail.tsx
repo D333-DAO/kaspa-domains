@@ -1,19 +1,27 @@
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowLeft, ExternalLink, Eye, Gavel, Tag, Clock, User } from "lucide-react";
+import { ArrowLeft, ExternalLink, Eye, Gavel, Tag, Clock, User, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { MOCK_DOMAINS } from "@/lib/mock-data";
+import { useListing } from "@/hooks/use-listings";
 import { useWallet } from "@/lib/wallet-context";
 import { toast } from "sonner";
 import { useState } from "react";
 
 export default function DomainDetail() {
   const { id } = useParams();
-  const domain = MOCK_DOMAINS.find((d) => d.id === id);
+  const { data: listing, isLoading, error } = useListing(id);
   const { connected, connect } = useWallet();
   const [bidAmount, setBidAmount] = useState("");
 
-  if (!domain) {
+  if (isLoading) {
+    return (
+      <div className="pt-20 pb-20 md:pb-8 flex items-center justify-center min-h-[60vh]">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (error || !listing || !listing.domains) {
     return (
       <div className="pt-20 pb-20 md:pb-8 text-center">
         <p className="text-muted-foreground text-lg">Domain not found.</p>
@@ -23,6 +31,11 @@ export default function DomainDetail() {
       </div>
     );
   }
+
+  const domain = listing.domains;
+  const displayPrice = listing.is_auction
+    ? listing.highest_bid ?? listing.price
+    : listing.price;
 
   const handleBuy = async () => {
     if (!connected) {
@@ -40,7 +53,7 @@ export default function DomainDetail() {
       return;
     }
     const amount = Number(bidAmount);
-    if (!amount || amount <= (domain.highestBid ?? 0)) {
+    if (!amount || amount <= Number(listing.highest_bid ?? 0)) {
       toast.error("Bid must be higher than the current highest bid.");
       return;
     }
@@ -76,15 +89,15 @@ export default function DomainDetail() {
           <div className="lg:col-span-2 space-y-6">
             <div className="rounded-2xl bg-card card-shadow p-6 sm:p-8">
               <div className="flex items-center gap-3 mb-2">
-                {domain.isAuction ? (
+                {listing.is_auction ? (
                   <Gavel className="h-5 w-5 text-accent" />
                 ) : (
                   <Tag className="h-5 w-5 text-muted-foreground" />
                 )}
                 <span className="text-sm text-muted-foreground font-medium uppercase tracking-wide">
-                  {domain.isAuction ? "Auction" : "Fixed Price"}
+                  {listing.is_auction ? "Auction" : "Fixed Price"}
                 </span>
-                {domain.featured && (
+                {listing.featured && (
                   <span className="text-[10px] font-semibold uppercase tracking-wider text-primary bg-primary/10 px-2 py-0.5 rounded-full">
                     Featured
                   </span>
@@ -97,43 +110,14 @@ export default function DomainDetail() {
 
               <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <User className="h-4 w-4" /> {domain.owner}
+                  <User className="h-4 w-4" /> {domain.owner_id.slice(0, 8)}...
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Clock className="h-4 w-4" /> Listed {domain.listed}
+                  <Clock className="h-4 w-4" /> Listed {new Date(listing.listed_at).toLocaleDateString()}
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Eye className="h-4 w-4" /> {domain.views.toLocaleString()} views
+                  <Eye className="h-4 w-4" /> {(listing.views ?? 0).toLocaleString()} views
                 </span>
-              </div>
-            </div>
-
-            {/* History */}
-            <div className="rounded-2xl bg-card card-shadow p-6 sm:p-8">
-              <h2 className="text-lg font-semibold text-foreground mb-4">History</h2>
-              <div className="space-y-0">
-                {domain.history.map((h, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center justify-between py-3 border-b border-border last:border-0"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{h.event}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {h.from}
-                        {h.to && ` → ${h.to}`}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      {h.price && (
-                        <p className="text-sm font-semibold tabular-nums text-foreground">
-                          {h.price.toLocaleString()} KAS
-                        </p>
-                      )}
-                      <p className="text-xs text-muted-foreground">{h.date}</p>
-                    </div>
-                  </div>
-                ))}
               </div>
             </div>
 
@@ -144,7 +128,7 @@ export default function DomainDetail() {
                 {[
                   { label: "Name Length", value: `${domain.length} characters` },
                   { label: "Category", value: domain.category },
-                  { label: "Currency", value: domain.currency },
+                  { label: "Currency", value: listing.currency },
                   { label: "Blockchain", value: "Kaspa" },
                 ].map((item) => (
                   <div key={item.label}>
@@ -160,20 +144,20 @@ export default function DomainDetail() {
           <div className="space-y-6">
             <div className="rounded-2xl bg-card card-shadow p-6 sticky top-20">
               <p className="text-xs text-muted-foreground mb-1">
-                {domain.isAuction ? "Current Bid" : "Price"}
+                {listing.is_auction ? "Current Bid" : "Price"}
               </p>
               <p className="text-3xl font-bold tabular-nums text-foreground mb-1">
-                {(domain.isAuction ? domain.highestBid ?? domain.price : domain.price).toLocaleString()}
+                {Number(displayPrice).toLocaleString()}
                 <span className="text-base font-medium text-muted-foreground ml-2">KAS</span>
               </p>
-              {domain.isAuction && domain.bids != null && (
+              {listing.is_auction && listing.bids_count != null && (
                 <p className="text-sm text-muted-foreground mb-4">
-                  {domain.bids} bid{domain.bids !== 1 ? "s" : ""}
+                  {listing.bids_count} bid{listing.bids_count !== 1 ? "s" : ""}
                 </p>
               )}
 
               <div className="space-y-3 mt-6">
-                {domain.isAuction ? (
+                {listing.is_auction ? (
                   <>
                     <div className="flex gap-2">
                       <input
@@ -181,6 +165,7 @@ export default function DomainDetail() {
                         placeholder="Your bid (KAS)"
                         value={bidAmount}
                         onChange={(e) => setBidAmount(e.target.value)}
+                        min={0}
                         className="flex-1 h-11 px-4 rounded-lg bg-input text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background tabular-nums"
                       />
                     </div>

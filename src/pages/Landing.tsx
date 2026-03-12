@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { ArrowRight, Shield, Zap, Globe, TrendingUp } from "lucide-react";
+import { ArrowRight, Shield, Zap, Globe, TrendingUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DomainCard from "@/components/DomainCard";
-import { MOCK_DOMAINS } from "@/lib/mock-data";
+import { useFeaturedListings, useMarketplaceStats } from "@/hooks/use-listings";
 
 const FEATURES = [
   {
@@ -29,7 +29,8 @@ const FEATURES = [
 ];
 
 export default function Landing() {
-  const featured = MOCK_DOMAINS.filter((d) => d.featured).slice(0, 4);
+  const { data: featured, isLoading: featuredLoading } = useFeaturedListings();
+  const { data: stats } = useMarketplaceStats();
 
   return (
     <div className="pt-16 pb-20 md:pb-0">
@@ -70,10 +71,10 @@ export default function Landing() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
             {[
-              { label: "Domains Listed", value: "2,847" },
-              { label: "Total Volume", value: "1.2M KAS" },
-              { label: "Active Traders", value: "892" },
-              { label: "Avg. Sale Price", value: "4,200 KAS" },
+              { label: "Domains Listed", value: stats ? stats.listed.toLocaleString() : "—" },
+              { label: "Total Volume", value: stats ? `${(stats.volume / 1000).toFixed(0)}K KAS` : "—" },
+              { label: "Total Views", value: stats ? stats.views.toLocaleString() : "—" },
+              { label: "Avg. Sale Price", value: stats ? `${stats.avgPrice.toLocaleString()} KAS` : "—" },
             ].map((stat) => (
               <div key={stat.label} className="text-center">
                 <p className="text-2xl font-bold tabular-nums text-foreground">{stat.value}</p>
@@ -97,11 +98,17 @@ export default function Landing() {
             </Link>
           </Button>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {featured.map((d, i) => (
-            <DomainCard key={d.id} domain={d} index={i} />
-          ))}
-        </div>
+        {featuredLoading ? (
+          <div className="flex items-center justify-center py-12">
+            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {featured?.map((listing, i) => (
+              <DomainCard key={listing.id} listing={listing} index={i} />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Features */}

@@ -1,5 +1,5 @@
 import { Search, SlidersHorizontal } from "lucide-react";
-import { CATEGORIES } from "@/lib/mock-data";
+import { CATEGORIES } from "@/lib/types";
 
 interface SearchFilterProps {
   search: string;
@@ -28,6 +28,7 @@ export default function SearchFilter({
             placeholder="Search domains..."
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
+            maxLength={100}
             className="w-full h-11 pl-10 pr-4 rounded-lg bg-input text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
           />
         </div>
