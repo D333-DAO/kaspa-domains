@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import {
   User, Globe, ArrowRightLeft, Pencil, Check, X, LogIn, Loader2, Wallet, ExternalLink,
 } from "lucide-react";
+import { KasAddress } from "@/components/KasAddress";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
