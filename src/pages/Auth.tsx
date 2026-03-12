@@ -19,7 +19,14 @@ export default function Auth() {
     e.preventDefault();
     setLoading(true);
     try {
-      if (mode === "signup") {
+      if (mode === "forgot") {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/reset-password`,
+        });
+        if (error) throw error;
+        toast.success("Reset link sent!", { description: "Check your email for the password reset link." });
+        setMode("login");
+      } else if (mode === "signup") {
         await signUp(email, password, displayName);
         toast.success("Account created!", { description: "Check your email to confirm your account." });
       } else {
