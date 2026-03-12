@@ -3,6 +3,7 @@ import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, 
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useAuth } from "@/lib/auth-context";
+import { KasAddress } from "@/components/KasAddress";
 import { useState } from "react";
 
 const NAV_ITEMS = [
