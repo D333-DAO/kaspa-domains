@@ -25,7 +25,7 @@ export function useListing(listingId: string | undefined) {
       if (!listingId) return null;
       const { data, error } = await supabase
         .from("listings")
-        .select("*, domains(id, name, category, length, owner_id)")
+        .select("*, domains(id, name, category, length, owner_id, resolved_address)")
         .eq("id", listingId)
         .single();
       if (error) throw error;
