@@ -1,11 +1,12 @@
 import { Link, useLocation } from "react-router-dom";
-import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home } from "lucide-react";
+import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useState } from "react";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: Home },
+  { to: "/register", label: "Register", icon: PlusCircle },
   { to: "/marketplace", label: "Marketplace", icon: Store },
   { to: "/sell", label: "Sell", icon: Tag },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
