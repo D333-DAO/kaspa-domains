@@ -14,6 +14,7 @@ interface MyDomain {
   name: string;
   category: string;
   registered_at: string;
+  resolved_address: string | null;
 }
 
 interface MyListing {
