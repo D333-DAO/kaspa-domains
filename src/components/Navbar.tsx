@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, LogOut, User } from "lucide-react";
+import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, LogOut, User, UserCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useAuth } from "@/lib/auth-context";
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/marketplace", label: "Marketplace", icon: Store },
   { to: "/sell", label: "Sell", icon: Tag },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/profile", label: "Profile", icon: UserCircle },
 ];
 
 export default function Navbar() {
