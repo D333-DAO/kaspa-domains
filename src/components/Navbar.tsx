@@ -6,6 +6,7 @@ import { useState } from "react";
 
 const NAV_ITEMS = [
   { to: "/", label: "Home", icon: Home },
+  { to: "/register", label: "Register", icon: PlusCircle },
   { to: "/marketplace", label: "Marketplace", icon: Store },
   { to: "/sell", label: "Sell", icon: Tag },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },

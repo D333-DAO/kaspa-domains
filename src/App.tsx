@@ -27,6 +27,7 @@ const App = () => (
             <Route path="/" element={<Landing />} />
             <Route path="/marketplace" element={<Marketplace />} />
             <Route path="/domain/:id" element={<DomainDetail />} />
+            <Route path="/register" element={<Register />} />
             <Route path="/sell" element={<Sell />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="*" element={<NotFound />} />
