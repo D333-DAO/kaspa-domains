@@ -41,7 +41,7 @@ export function useFeaturedListings() {
     queryFn: async (): Promise<ListingWithDomain[]> => {
       const { data, error } = await supabase
         .from("listings")
-        .select("*, domains(id, name, category, length, owner_id)")
+        .select("*, domains(id, name, category, length, owner_id, resolved_address)")
         .eq("active", true)
         .eq("featured", true)
         .order("views", { ascending: false })
