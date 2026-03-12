@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { to: "/marketplace", label: "Marketplace", icon: Store },
   { to: "/sell", label: "Sell", icon: Tag },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/profile", label: "Profile", icon: UserCircle },
 ];
 
 export default function Navbar() {
