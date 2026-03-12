@@ -4,6 +4,7 @@ import { ArrowLeft, ExternalLink, Eye, Gavel, Tag, Clock, User, Loader2 } from "
 import { Button } from "@/components/ui/button";
 import { useListing } from "@/hooks/use-listings";
 import { useWallet } from "@/lib/wallet-context";
+import { KasAddress } from "@/components/KasAddress";
 import { toast } from "sonner";
 import { useState } from "react";
 
@@ -110,7 +111,7 @@ export default function DomainDetail() {
 
               <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <User className="h-4 w-4" /> {domain.owner_id.slice(0, 8)}...
+                  <User className="h-4 w-4" /> <KasAddress userId={domain.owner_id} truncate={8} />
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Clock className="h-4 w-4" /> Listed {new Date(listing.listed_at).toLocaleDateString()}

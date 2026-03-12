@@ -3,6 +3,7 @@ import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, 
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useAuth } from "@/lib/auth-context";
+import { KasAddress } from "@/components/KasAddress";
 import { useState } from "react";
 
 const NAV_ITEMS = [
@@ -68,8 +69,7 @@ export default function Navbar() {
                 {connected ? (
                   <Button variant="outline" size="sm" onClick={disconnect} className="gap-2">
                     <Wallet className="h-4 w-4" />
-                    <span className="hidden sm:inline">{address?.slice(0, 10)}...{address?.slice(-4)}</span>
-                    <span className="sm:hidden">Wallet</span>
+                    <KasAddress userId={user?.id} address={address} truncate={10} />
                   </Button>
                 ) : (
                   <Button variant="outline" size="sm" onClick={connect} disabled={connecting} className="gap-2">

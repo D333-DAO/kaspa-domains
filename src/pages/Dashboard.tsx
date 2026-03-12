@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
 import { useWallet } from "@/lib/wallet-context";
 import { supabase } from "@/integrations/supabase/client";
+import { KasAddress } from "@/components/KasAddress";
 import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe, Loader2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -124,7 +125,7 @@ export default function Dashboard() {
                 {connected ? (
                   <div>
                     <p className="text-sm text-muted-foreground font-mono break-all">
-                      {address}
+                      <KasAddress userId={user?.id} address={address} truncate={16} />
                     </p>
                     <p className="text-sm font-semibold tabular-nums text-foreground mt-1">
                       {balance.toLocaleString()} KAS
