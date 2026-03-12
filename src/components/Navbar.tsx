@@ -14,7 +14,7 @@ const NAV_ITEMS = [
 ];
 
 export default function Navbar() {
-  const { connected, address, balance, connect, disconnect } = useWallet();
+  const { connected, address, balance, connect, disconnect, connecting } = useWallet();
   const { user, profile, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
