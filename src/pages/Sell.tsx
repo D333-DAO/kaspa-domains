@@ -1,57 +1,76 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
-import { useWallet } from "@/lib/wallet-context";
-import { Wallet, CheckCircle, AlertCircle } from "lucide-react";
+import { useAuth } from "@/lib/auth-context";
+import { supabase } from "@/lib/supabase";
+import { LogIn, CheckCircle, AlertCircle } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+interface UserDomain {
+  id: string;
+  name: string;
+}
+
 export default function Sell() {
-  const { connected, connect } = useWallet();
-  const [domainName, setDomainName] = useState("");
+  const { user } = useAuth();
+  const [myDomains, setMyDomains] = useState<UserDomain[]>([]);
+  const [selectedDomain, setSelectedDomain] = useState<string>("");
   const [price, setPrice] = useState("");
   const [listingType, setListingType] = useState<"fixed" | "auction">("fixed");
-  const [verified, setVerified] = useState(false);
-  const [verifying, setVerifying] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleVerify = async () => {
-    if (!domainName.endsWith(".kas")) {
-      toast.error("Domain must end with .kas");
+  useEffect(() => {
+    if (!user) return;
+    supabase
+      .from("domains")
+      .select("id, name")
+      .eq("owner_id", user.id)
+      .then(({ data }) => setMyDomains(data || []));
+  }, [user]);
+
+  const handleList = async () => {
+    if (!selectedDomain || !price || Number(price) <= 0) {
+      toast.error("Select a domain and enter a valid price.");
       return;
     }
-    setVerifying(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    setVerified(true);
-    setVerifying(false);
-    toast.success(`Ownership of ${domainName} verified.`);
-  };
-
-  const handleList = () => {
-    if (!price || Number(price) <= 0) {
-      toast.error("Enter a valid price.");
-      return;
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.from("listings").insert({
+        domain_id: selectedDomain,
+        seller_id: user!.id,
+        price: Number(price),
+        is_auction: listingType === "auction",
+      });
+      if (error) throw error;
+      toast.success("Domain listed!", {
+        description: listingType === "auction" ? "Auction is now live." : "Your domain is on the marketplace.",
+      });
+      setSelectedDomain("");
+      setPrice("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to create listing");
+    } finally {
+      setSubmitting(false);
     }
-    toast.success(`${domainName} listed for ${Number(price).toLocaleString()} KAS`, {
-      description: listingType === "auction" ? "Auction is now live." : "Your domain is now on the marketplace.",
-    });
-    setDomainName("");
-    setPrice("");
-    setVerified(false);
   };
 
-  if (!connected) {
+  if (!user) {
     return (
       <div className="pt-20 pb-20 md:pb-8">
         <div className="mx-auto max-w-lg px-4 sm:px-6 lg:px-8 py-24 text-center">
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
             <div className="h-16 w-16 rounded-2xl bg-secondary flex items-center justify-center mx-auto mb-6">
-              <Wallet className="h-8 w-8 text-muted-foreground" />
+              <LogIn className="h-8 w-8 text-muted-foreground" />
             </div>
-            <h1 className="text-2xl font-bold text-foreground mb-3">Connect Your Wallet</h1>
+            <h1 className="text-2xl font-bold text-foreground mb-3">Sign In Required</h1>
             <p className="text-muted-foreground mb-8">
-              Connect your Kaspa wallet to verify domain ownership and create listings.
+              Sign in and register domains before listing them for sale.
             </p>
-            <Button onClick={connect} size="xl" variant="hero">
-              <Wallet className="h-4 w-4" /> Connect Wallet
+            <Button asChild size="xl" variant="hero">
+              <Link to="/auth">
+                <LogIn className="h-4 w-4" /> Sign In
+              </Link>
             </Button>
           </motion.div>
         </div>
@@ -64,35 +83,31 @@ export default function Sell() {
       <div className="mx-auto max-w-xl px-4 sm:px-6 lg:px-8">
         <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="text-3xl font-bold text-foreground mb-2">List a Domain</h1>
-          <p className="text-muted-foreground mb-8">Verify ownership and set your price.</p>
+          <p className="text-muted-foreground mb-8">Select one of your registered domains and set your price.</p>
 
           <div className="rounded-2xl bg-card card-shadow p-6 sm:p-8 space-y-6">
-            {/* Domain Name */}
+            {/* Domain Selection */}
             <div>
-              <label className="block text-sm font-medium text-foreground mb-2">Domain Name</label>
-              <div className="flex gap-3">
-                <input
-                  type="text"
-                  placeholder="yourdomain.kas"
-                  value={domainName}
-                  onChange={(e) => {
-                    setDomainName(e.target.value);
-                    setVerified(false);
-                  }}
-                  className="flex-1 h-11 px-4 rounded-lg bg-input text-foreground placeholder:text-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background"
-                />
-                <Button
-                  onClick={handleVerify}
-                  variant="outline"
-                  disabled={!domainName || verifying}
+              <label className="block text-sm font-medium text-foreground mb-2">Select Domain</label>
+              {myDomains.length === 0 ? (
+                <div className="flex items-start gap-2 p-3 rounded-lg bg-secondary">
+                  <AlertCircle className="h-4 w-4 text-muted-foreground mt-0.5 shrink-0" />
+                  <p className="text-xs text-muted-foreground">
+                    You don't have any registered domains.{" "}
+                    <Link to="/register" className="text-primary hover:underline">Register one first</Link>.
+                  </p>
+                </div>
+              ) : (
+                <select
+                  value={selectedDomain}
+                  onChange={(e) => setSelectedDomain(e.target.value)}
+                  className="w-full h-11 px-4 rounded-lg bg-input text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background appearance-none cursor-pointer"
                 >
-                  {verifying ? "Verifying..." : "Verify"}
-                </Button>
-              </div>
-              {verified && (
-                <p className="flex items-center gap-1.5 text-sm text-primary mt-2">
-                  <CheckCircle className="h-4 w-4" /> Ownership verified
-                </p>
+                  <option value="">Choose a domain...</option>
+                  {myDomains.map((d) => (
+                    <option key={d.id} value={d.id}>{d.name}</option>
+                  ))}
+                </select>
               )}
             </div>
 
@@ -141,11 +156,11 @@ export default function Sell() {
             {/* Submit */}
             <Button
               onClick={handleList}
-              disabled={!verified || !price}
+              disabled={!selectedDomain || !price || submitting}
               className="w-full"
               size="lg"
             >
-              {listingType === "auction" ? "Start Auction" : "List for Sale"}
+              {submitting ? "Creating..." : listingType === "auction" ? "Start Auction" : "List for Sale"}
             </Button>
           </div>
         </motion.div>
