@@ -10,6 +10,7 @@ import Marketplace from "@/pages/Marketplace";
 import DomainDetail from "@/pages/DomainDetail";
 import Sell from "@/pages/Sell";
 import Dashboard from "@/pages/Dashboard";
+import Register from "@/pages/Register";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
