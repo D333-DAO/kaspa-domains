@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home } from "lucide-react";
+import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useState } from "react";
