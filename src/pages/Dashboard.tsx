@@ -171,7 +171,9 @@ export default function Dashboard() {
                     <tr className="text-muted-foreground text-left">
                       <th className="pb-3 font-medium">Domain</th>
                       <th className="pb-3 font-medium">Category</th>
+                      <th className="pb-3 font-medium">Resolves To</th>
                       <th className="pb-3 font-medium">Registered</th>
+                      <th className="pb-3 font-medium text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -179,8 +181,93 @@ export default function Dashboard() {
                       <tr key={d.id} className="border-t border-border hover:bg-muted/50 transition-colors">
                         <td className="py-3 font-medium text-foreground">{d.name}</td>
                         <td className="py-3 text-muted-foreground">{d.category}</td>
+                        <td className="py-3">
+                          {editingDomainId === d.id ? (
+                            <div className="flex items-center gap-1.5">
+                              <input
+                                type="text"
+                                value={editAddress}
+                                onChange={(e) => setEditAddress(e.target.value)}
+                                placeholder="kaspa:qr..."
+                                className="h-8 px-2 w-40 rounded-md bg-input text-foreground placeholder:text-muted-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring font-mono"
+                              />
+                              <button
+                                className="p-1 rounded-md hover:bg-secondary text-primary"
+                                onClick={async () => {
+                                  const { error } = await supabase
+                                    .from("domains")
+                                    .update({ resolved_address: editAddress || null } as any)
+                                    .eq("id", d.id);
+                                  if (error) {
+                                    toast.error("Failed to update address");
+                                  } else {
+                                    setDomains((prev) =>
+                                      prev.map((dom) =>
+                                        dom.id === d.id ? { ...dom, resolved_address: editAddress || null } : dom
+                                      )
+                                    );
+                                    toast.success(`${d.name} now resolves to ${editAddress || "nothing"}`);
+                                  }
+                                  setEditingDomainId(null);
+                                }}
+                              >
+                                <Check className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                className="p-1 rounded-md hover:bg-secondary text-muted-foreground"
+                                onClick={() => setEditingDomainId(null)}
+                              >
+                                <XIcon className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground font-mono text-xs">
+                              {d.resolved_address
+                                ? `${d.resolved_address.slice(0, 12)}...${d.resolved_address.slice(-6)}`
+                                : "Not set"}
+                            </span>
+                          )}
+                        </td>
                         <td className="py-3 text-muted-foreground">
                           {new Date(d.registered_at).toLocaleDateString()}
+                        </td>
+                        <td className="py-3 text-right">
+                          <div className="flex items-center justify-end gap-1">
+                            <button
+                              className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                              title="Edit resolved address"
+                              onClick={() => {
+                                setEditingDomainId(d.id);
+                                setEditAddress(d.resolved_address || "");
+                              }}
+                            >
+                              <Link2 className="h-3.5 w-3.5" />
+                            </button>
+                            {connected && !d.resolved_address && (
+                              <button
+                                className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-primary transition-colors"
+                                title="Link current wallet"
+                                onClick={async () => {
+                                  const { error } = await supabase
+                                    .from("domains")
+                                    .update({ resolved_address: address } as any)
+                                    .eq("id", d.id);
+                                  if (error) {
+                                    toast.error("Failed to link wallet");
+                                  } else {
+                                    setDomains((prev) =>
+                                      prev.map((dom) =>
+                                        dom.id === d.id ? { ...dom, resolved_address: address } : dom
+                                      )
+                                    );
+                                    toast.success(`${d.name} linked to your wallet`);
+                                  }
+                                }}
+                              >
+                                <Wallet className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     ))}
