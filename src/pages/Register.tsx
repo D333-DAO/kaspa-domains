@@ -1,32 +1,14 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, CheckCircle2, XCircle, Loader2, Sparkles, ArrowRight, LogIn } from "lucide-react";
+import { Search, CheckCircle2, XCircle, Loader2, Sparkles, ArrowRight, LogIn, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth-context";
-import { supabase } from "@/integrations/supabase/client";
+import { useWallet } from "@/lib/wallet-context";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { checkDomainAvailability, getDomainOwner, KNS_PRICING_TIERS, getKnsPrice } from "@/lib/kns-api";
 
-type Status = "idle" | "searching" | "available" | "taken" | "registered";
-
-const PRICING_TIERS = [
-  { maxLength: 2, price: 50000, label: "Ultra Premium" },
-  { maxLength: 3, price: 20000, label: "Premium" },
-  { maxLength: 4, price: 5000, label: "Standard" },
-  { maxLength: 6, price: 1500, label: "Basic" },
-  { maxLength: Infinity, price: 500, label: "Economy" },
-];
-
-function getPrice(name: string) {
-  return PRICING_TIERS.find((t) => name.length <= t.maxLength)!;
-}
-
-function categorize(name: string): string {
-  if (/^\d+$/.test(name)) return "Numbers";
-  if (name.length <= 3) return "Short";
-  if (name.length <= 4) return "Brandable";
-  return "Dictionary";
-}
+type Status = "idle" | "searching" | "available" | "taken" | "registering" | "registered";
 
 const POPULAR_SUGGESTIONS = [
   "satoshi", "crypto", "web3", "alpha", "genesis", "rocket", "diamond", "whale",
@@ -34,47 +16,38 @@ const POPULAR_SUGGESTIONS = [
 
 export default function Register() {
   const { user } = useAuth();
+  const { connected, connect, address, kaswareInstalled, connecting } = useWallet();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("idle");
   const [checkedName, setCheckedName] = useState("");
-  const [registering, setRegistering] = useState(false);
-  const [takenListingId, setTakenListingId] = useState<string | null>(null);
-  const [takenPrice, setTakenPrice] = useState<number | null>(null);
+  const [ownerAddress, setOwnerAddress] = useState<string | null>(null);
 
   const cleanName = query.trim().toLowerCase().replace(/\.kas$/, "").replace(/[^a-z0-9]/g, "");
 
   const checkAvailability = async (name: string) => {
     setStatus("searching");
     setCheckedName(name);
-    setTakenListingId(null);
-    setTakenPrice(null);
+    setOwnerAddress(null);
 
-    const { data: domainData } = await supabase
-      .from("domains")
-      .select("id")
-      .eq("name", `${name}.kas`)
-      .maybeSingle();
+    try {
+      const results = await checkDomainAvailability([name]);
+      const result = results?.[0];
 
-    if (domainData) {
-      // Check if it's listed on marketplace
-      const { data: listingData } = await supabase
-        .from("listings")
-        .select("id, price, is_auction, highest_bid")
-        .eq("domain_id", domainData.id)
-        .eq("active", true)
-        .maybeSingle();
-
-      if (listingData) {
-        setTakenListingId(listingData.id);
-        setTakenPrice(
-          listingData.is_auction
-            ? Number(listingData.highest_bid ?? listingData.price)
-            : Number(listingData.price)
-        );
+      if (result?.available === false || result?.available === undefined) {
+        // Domain is taken, try to get owner
+        try {
+          const ownerData = await getDomainOwner(name);
+          setOwnerAddress(ownerData?.owner ?? ownerData?.address ?? null);
+        } catch {
+          // ignore owner lookup failure
+        }
+        setStatus("taken");
+      } else {
+        setStatus("available");
       }
-      setStatus("taken");
-    } else {
-      setStatus("available");
+    } catch (err: any) {
+      toast.error("Failed to check availability", { description: err.message });
+      setStatus("idle");
     }
   };
 
@@ -84,23 +57,40 @@ export default function Register() {
   };
 
   const handleRegister = async () => {
-    if (!user) return;
-    setRegistering(true);
+    if (!window.kasware || !connected) {
+      toast.error("Connect your KasWare wallet first");
+      return;
+    }
+
+    setStatus("registering");
     try {
-      const { data, error } = await supabase.functions.invoke("register-domain", {
-        body: { name: checkedName },
+      // Build the KNS inscription script via KasWare
+      const inscriptionData = JSON.stringify({
+        p: "kns",
+        op: "create",
+        name: checkedName,
       });
-      if (error) throw error;
-      if (data?.error) throw new Error(data.error);
-      const tier = getPrice(checkedName);
-      toast.success(`${checkedName}.kas registered!`, {
-        description: `You minted ${checkedName}.kas for ${tier.price.toLocaleString()} KAS.`,
+
+      const { script, p2shAddress } = await window.kasware.buildScript("KNS", inscriptionData);
+
+      // Calculate the KNS fee in sompi
+      const tier = getKnsPrice(checkedName);
+      const feeSompi = tier.price * 100_000_000; // Convert KAS to sompi
+
+      // Send the inscription transaction
+      const txId = await window.kasware.sendKaspa(p2shAddress, feeSompi);
+
+      toast.success(`${checkedName}.kas inscription submitted!`, {
+        description: `TX: ${txId.slice(0, 12)}...${txId.slice(-6)}. It may take a few minutes to confirm.`,
       });
       setStatus("registered");
     } catch (err: any) {
-      toast.error(err.message || "Registration failed");
-    } finally {
-      setRegistering(false);
+      if (err.message?.includes("rejected") || err.message?.includes("cancel")) {
+        toast.error("Transaction rejected by user");
+      } else {
+        toast.error(err.message || "Registration failed");
+      }
+      setStatus("available");
     }
   };
 
@@ -109,7 +99,7 @@ export default function Register() {
     checkAvailability(name);
   };
 
-  const tier = checkedName ? getPrice(checkedName) : null;
+  const tier = checkedName ? getKnsPrice(checkedName) : null;
 
   return (
     <div className="pt-20 pb-20 md:pb-8 min-h-screen">
@@ -123,13 +113,13 @@ export default function Register() {
         >
           <div className="inline-flex items-center gap-2 bg-primary/10 text-primary text-xs font-semibold px-3 py-1.5 rounded-full mb-4">
             <Sparkles className="h-3.5 w-3.5" />
-            Register Your Identity
+            Kaspa Name Service
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-3">
             Claim Your <span className="text-primary">.kas</span> Domain
           </h1>
           <p className="text-muted-foreground max-w-md mx-auto">
-            Search for any name and register it on the Kaspa blockchain. Your domain, your identity — forever.
+            Search and inscribe your .kas identity on the Kaspa blockchain using KNS. Your name, on-chain — forever.
           </p>
         </motion.div>
 
@@ -202,7 +192,7 @@ export default function Register() {
           )}
 
           {/* Result Card */}
-          {(status === "available" || status === "taken" || status === "registered") && (
+          {(status === "available" || status === "taken" || status === "registering" || status === "registered") && (
             <motion.div
               key="result"
               initial={{ opacity: 0, y: 8, scale: 0.98 }}
@@ -211,7 +201,7 @@ export default function Register() {
               transition={{ duration: 0.3 }}
               className="rounded-2xl bg-card card-shadow p-6 sm:p-8"
             >
-              {status === "available" && tier && (
+              {(status === "available" || status === "registering") && tier && (
                 <div className="space-y-6">
                   <div className="flex items-start gap-4">
                     <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
@@ -223,14 +213,14 @@ export default function Register() {
                         <span className="ml-2 text-sm font-medium text-primary">Available!</span>
                       </h2>
                       <p className="text-sm text-muted-foreground mt-1">
-                        This domain is unclaimed and ready to be registered.
+                        This domain is unclaimed and ready to be inscribed on Kaspa.
                       </p>
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-secondary/50 p-4 flex items-center justify-between">
                     <div>
-                      <p className="text-xs text-muted-foreground mb-1">Registration Price</p>
+                      <p className="text-xs text-muted-foreground mb-1">KNS Inscription Fee</p>
                       <p className="text-2xl font-bold tabular-nums text-foreground">
                         {tier.price.toLocaleString()}{" "}
                         <span className="text-sm font-medium text-muted-foreground">KAS</span>
@@ -243,33 +233,53 @@ export default function Register() {
 
                   <div className="text-xs text-muted-foreground space-y-1">
                     <p>• {checkedName.length} character{checkedName.length !== 1 ? "s" : ""} — {tier.label} tier</p>
-                    <p>• Domain is yours permanently on the Kaspa blockchain</p>
-                    <p>• Can be listed for sale on the marketplace after registration</p>
+                    <p>• Inscribed permanently on the Kaspa blockchain via KNS</p>
+                    <p>• Requires KasWare wallet to sign the inscription transaction</p>
                   </div>
 
-                  {user ? (
+                  {!kaswareInstalled ? (
+                    <Button
+                      size="lg"
+                      variant="hero"
+                      className="w-full h-12 rounded-xl gap-2"
+                      onClick={() => window.open("https://kasware.xyz", "_blank")}
+                    >
+                      <Wallet className="h-4 w-4" />
+                      Install KasWare Wallet
+                    </Button>
+                  ) : !connected ? (
+                    <Button
+                      size="lg"
+                      variant="hero"
+                      className="w-full h-12 rounded-xl gap-2"
+                      onClick={connect}
+                      disabled={connecting}
+                    >
+                      {connecting ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Wallet className="h-4 w-4" />
+                          Connect Wallet to Register
+                        </>
+                      )}
+                    </Button>
+                  ) : (
                     <Button
                       size="lg"
                       variant="hero"
                       className="w-full h-12 rounded-xl gap-2"
                       onClick={handleRegister}
-                      disabled={registering}
+                      disabled={status === "registering"}
                     >
-                      {registering ? (
+                      {status === "registering" ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
                         <>
-                          Register {checkedName}.kas
+                          Inscribe {checkedName}.kas
                           <ArrowRight className="h-4 w-4" />
                         </>
                       )}
-                    </Button>
-                  ) : (
-                    <Button asChild size="lg" variant="hero" className="w-full h-12 rounded-xl gap-2">
-                      <Link to="/auth">
-                        <LogIn className="h-4 w-4" />
-                        Sign In to Register
-                      </Link>
                     </Button>
                   )}
                 </div>
@@ -287,28 +297,15 @@ export default function Register() {
                         <span className="ml-2 text-sm font-medium text-destructive">Taken</span>
                       </h2>
                       <p className="text-sm text-muted-foreground mt-1">
-                        This domain is already registered.
-                        {takenListingId && " But it's available on the marketplace!"}
+                        This domain is already inscribed on the Kaspa blockchain.
                       </p>
+                      {ownerAddress && (
+                        <p className="text-xs text-muted-foreground mt-2 font-mono">
+                          Owner: {ownerAddress.slice(0, 16)}...{ownerAddress.slice(-8)}
+                        </p>
+                      )}
                     </div>
                   </div>
-
-                  {takenListingId && takenPrice && (
-                    <div className="rounded-xl bg-secondary/50 p-4 flex items-center justify-between">
-                      <div>
-                        <p className="text-xs text-muted-foreground mb-1">Marketplace Price</p>
-                        <p className="text-2xl font-bold tabular-nums text-foreground">
-                          {takenPrice.toLocaleString()}{" "}
-                          <span className="text-sm font-medium text-muted-foreground">KAS</span>
-                        </p>
-                      </div>
-                      <Button asChild size="sm" className="gap-2">
-                        <Link to={`/domain/${takenListingId}`}>
-                          View Listing <ArrowRight className="h-3.5 w-3.5" />
-                        </Link>
-                      </Button>
-                    </div>
-                  )}
 
                   <div>
                     <p className="text-xs text-muted-foreground mb-3 font-medium">Try a similar name:</p>
@@ -334,19 +331,25 @@ export default function Register() {
                     <CheckCircle2 className="h-8 w-8 text-primary" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-bold text-foreground">{checkedName}.kas is yours!</h2>
+                    <h2 className="text-2xl font-bold text-foreground">{checkedName}.kas inscription submitted!</h2>
                     <p className="text-muted-foreground mt-2">
-                      Your domain has been minted on the Kaspa blockchain.
+                      Your domain inscription has been sent to the Kaspa network. It may take a few minutes to confirm and appear in your KasWare wallet.
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                     <Button asChild variant="outline">
-                      <Link to="/dashboard">View in Dashboard</Link>
+                      <Link to="/dashboard">View Dashboard</Link>
                     </Button>
-                    <Button asChild variant="hero" className="gap-2">
-                      <Link to="/sell">
-                        List for Sale <ArrowRight className="h-4 w-4" />
-                      </Link>
+                    <Button
+                      variant="hero"
+                      className="gap-2"
+                      onClick={() => {
+                        setCheckedName("");
+                        setQuery("");
+                        setStatus("idle");
+                      }}
+                    >
+                      Register Another
                     </Button>
                   </div>
                 </div>
@@ -362,7 +365,7 @@ export default function Register() {
           transition={{ duration: 0.4, delay: 0.2 }}
           className="mt-12"
         >
-          <h3 className="text-lg font-semibold text-foreground mb-4 text-center">Registration Pricing</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-4 text-center">KNS Registration Pricing</h3>
           <div className="rounded-xl bg-card card-shadow overflow-hidden">
             <table className="w-full text-sm">
               <thead>
@@ -373,16 +376,16 @@ export default function Register() {
                 </tr>
               </thead>
               <tbody>
-                {PRICING_TIERS.map((t, i) => (
+                {KNS_PRICING_TIERS.map((t, i) => (
                   <tr key={i} className="border-b border-border last:border-0">
                     <td className="px-5 py-3 text-foreground">
                       {t.maxLength === Infinity
-                        ? "7+ characters"
-                        : t.maxLength === 2
+                        ? "5+ characters"
+                        : t.maxLength <= 2
                         ? "1–2 characters"
                         : i === 0
                         ? `1–${t.maxLength} characters`
-                        : `${PRICING_TIERS[i - 1].maxLength + 1}–${t.maxLength} characters`}
+                        : `${KNS_PRICING_TIERS[i - 1].maxLength + 1}–${t.maxLength} characters`}
                     </td>
                     <td className="px-5 py-3">
                       <span className="text-xs font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
@@ -397,6 +400,9 @@ export default function Register() {
               </tbody>
             </table>
           </div>
+          <p className="text-xs text-muted-foreground text-center mt-3">
+            Pricing set by the official <a href="https://app.knsdomains.org" target="_blank" rel="noreferrer" className="text-primary hover:underline">KNS protocol</a>. Plus 1 KAS text inscription fee.
+          </p>
         </motion.div>
       </div>
     </div>

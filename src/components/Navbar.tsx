@@ -69,7 +69,7 @@ export default function Navbar() {
                 {connected ? (
                   <Button variant="outline" size="sm" onClick={disconnect} className="gap-2">
                     <Wallet className="h-4 w-4" />
-                    <KasAddress userId={user?.id} address={address} truncate={10} />
+                    <KasAddress address={address} truncate={10} />
                   </Button>
                 ) : (
                   <Button variant="outline" size="sm" onClick={connect} disabled={connecting} className="gap-2">

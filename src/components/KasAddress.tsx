@@ -2,9 +2,7 @@ import { useKasName } from "@/hooks/use-kas-name";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface KasAddressProps {
-  /** The user ID (owner_id) to resolve */
-  userId?: string | null;
-  /** Raw wallet address to show as fallback / tooltip */
+  /** Wallet address to resolve via KNS */
   address?: string | null;
   /** How many chars to show in truncated fallback */
   truncate?: number;
@@ -12,11 +10,12 @@ interface KasAddressProps {
 }
 
 /**
- * Displays a .kas domain name for a user, falling back to a truncated address or user ID.
+ * Displays a .kas domain name for a wallet address via KNS,
+ * falling back to a truncated address.
  */
-export function KasAddress({ userId, address, truncate = 8, className = "" }: KasAddressProps) {
-  const { kasName, loading } = useKasName(userId);
-  const raw = address || userId || "";
+export function KasAddress({ address, truncate = 8, className = "" }: KasAddressProps) {
+  const { kasName, loading } = useKasName(address);
+  const raw = address || "";
   const short = raw.length > truncate + 4
     ? `${raw.slice(0, truncate)}...${raw.slice(-4)}`
     : raw;
