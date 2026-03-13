@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      balances: {
+        Row: {
+          amount: number
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       domains: {
         Row: {
           category: string
@@ -172,7 +196,6 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
-          balance: number | null
           created_at: string
           display_name: string | null
           id: string
@@ -182,7 +205,6 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
-          balance?: number | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -192,7 +214,6 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
-          balance?: number | null
           created_at?: string
           display_name?: string | null
           id?: string
@@ -261,7 +282,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      adjust_balance: {
+        Args: { _delta: number; _user_id: string }
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never
