@@ -38,12 +38,11 @@ interface MyOffer {
 export default function Dashboard() {
   const { user, profile, updateWallet } = useAuth();
   const { connected, connect, balance, address, connecting } = useWallet();
-  const [domains, setDomains] = useState<MyDomain[]>([]);
+  const [domains, setDomains] = useState<KnsDomain[]>([]);
   const [listings, setListings] = useState<MyListing[]>([]);
   const [offers, setOffers] = useState<MyOffer[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editingDomainId, setEditingDomainId] = useState<string | null>(null);
-  const [editAddress, setEditAddress] = useState("");
+  const [domainsLoading, setDomainsLoading] = useState(false);
 
   // Sync wallet address to profile
   useEffect(() => {
