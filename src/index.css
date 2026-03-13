@@ -83,14 +83,14 @@
   }
 
   .card-shadow {
-    box-shadow: 0 0 0 1px hsl(217 33% 17% / 0.5), 0px 2px 4px hsl(0 0% 0% / 0.1);
+    box-shadow: 0 0 0 1px hsl(260 30% 18% / 0.5), 0px 2px 4px hsl(0 0% 0% / 0.1);
   }
 
   .card-shadow-hover {
-    box-shadow: 0 0 0 1px hsl(200 100% 50% / 0.6), 0px 4px 12px hsl(0 0% 0% / 0.2);
+    box-shadow: 0 0 0 1px hsl(185 90% 50% / 0.6), 0px 4px 12px hsl(270 80% 60% / 0.2);
   }
 
   .glow-primary {
-    box-shadow: 0 0 20px hsl(200 100% 50% / 0.15), 0 0 60px hsl(200 100% 50% / 0.05);
+    box-shadow: 0 0 20px hsl(185 90% 50% / 0.15), 0 0 60px hsl(270 80% 60% / 0.1);
   }
 }
