@@ -51,22 +51,51 @@ export default function Dashboard() {
     }
   }, [connected, address, user, profile?.wallet_address]);
 
+  // Fetch listings and offers from local DB
   useEffect(() => {
     if (!user) return;
     const fetchData = async () => {
       setLoading(true);
-      const [domainsRes, listingsRes, offersRes] = await Promise.all([
-        supabase.from("domains").select("*").eq("owner_id", user.id).order("registered_at", { ascending: false }),
+      const [listingsRes, offersRes] = await Promise.all([
         supabase.from("listings").select("*, domains(name)").eq("seller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("offers").select("*, domains(name)").eq("offerer_id", user.id).order("created_at", { ascending: false }),
       ]);
-      setDomains(domainsRes.data || []);
       setListings(listingsRes.data || []);
       setOffers(offersRes.data || []);
       setLoading(false);
     };
     fetchData();
   }, [user]);
+
+  // Fetch domains from KNS when wallet is connected
+  useEffect(() => {
+    if (!connected || !address) {
+      setDomains([]);
+      return;
+    }
+
+    const fetchKnsDomains = async () => {
+      setDomainsLoading(true);
+      try {
+        const assets = await getAssetsByOwner(address);
+        const knsDomains: KnsDomain[] = (assets || [])
+          .filter((a: KnsAsset) => a.domain || a.name || a.asset)
+          .map((a: KnsAsset) => ({
+            id: a.id,
+            name: a.domain || a.name || a.asset || "",
+            owner: a.owner || address,
+            verified: a.verified,
+            status: a.status,
+          }));
+        setDomains(knsDomains);
+      } catch (err) {
+        console.error("Failed to fetch KNS domains:", err);
+      }
+      setDomainsLoading(false);
+    };
+
+    fetchKnsDomains();
+  }, [connected, address]);
 
   if (!user) {
     return (
