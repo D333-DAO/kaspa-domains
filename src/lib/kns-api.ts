@@ -18,6 +18,7 @@ async function knsCall<T = any>(action: string, params: Record<string, any>): Pr
 export interface DomainCheckResult {
   domain: string;
   available: boolean;
+  isReservedDomain?: boolean;
 }
 
 /**
@@ -25,9 +26,12 @@ export interface DomainCheckResult {
  * Pass domain names WITHOUT the .kas suffix.
  */
 export async function checkDomainAvailability(names: string[]): Promise<DomainCheckResult[]> {
-  const domains = names.map((n) => (n.endsWith(".kas") ? n : `${n}.kas`));
-  const result = await knsCall("check-domain", { domains });
-  return result?.domains ?? result ?? [];
+  const domainNames = names.map((n) => (n.endsWith(".kas") ? n : `${n}.kas`));
+  const result = await knsCall<{ success: boolean; data: { domains: DomainCheckResult[] } }>(
+    "check-domain",
+    { domainNames }
+  );
+  return result?.data?.domains ?? [];
 }
 
 // ---------- Domain owner lookup ----------
