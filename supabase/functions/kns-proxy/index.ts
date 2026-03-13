@@ -69,7 +69,18 @@ Deno.serve(async (req) => {
     if (body) fetchOptions.body = body;
 
     const response = await fetch(url, fetchOptions);
-    const data = await response.json();
+    const text = await response.text();
+    
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      console.error("KNS API returned non-JSON:", text.slice(0, 200));
+      return new Response(JSON.stringify({ error: "KNS API returned invalid response" }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify(data), {
       status: response.status,
