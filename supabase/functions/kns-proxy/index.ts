@@ -23,7 +23,10 @@ Deno.serve(async (req) => {
         // POST /api/v1/domains/check
         url = `${KNS_BASE}/domains/check`;
         method = "POST";
-        body = JSON.stringify({ domains: params.domains });
+        body = JSON.stringify({
+          domainNames: params.domainNames,
+          ...(params.address ? { address: params.address } : {}),
+        });
         break;
       }
       case "domain-owner": {
