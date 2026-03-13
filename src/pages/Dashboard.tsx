@@ -5,16 +5,17 @@ import { useAuth } from "@/lib/auth-context";
 import { useWallet } from "@/lib/wallet-context";
 import { supabase } from "@/integrations/supabase/client";
 import { KasAddress } from "@/components/KasAddress";
-import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe, Loader2, Link2, Check, X as XIcon } from "lucide-react";
+import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe, Loader2, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { getAssetsByOwner, type KnsAsset } from "@/lib/kns-api";
 
-interface MyDomain {
+interface KnsDomain {
   id: string;
   name: string;
-  category: string;
-  registered_at: string;
-  resolved_address: string | null;
+  owner: string;
+  verified?: boolean;
+  status?: string;
 }
 
 interface MyListing {
@@ -37,12 +38,11 @@ interface MyOffer {
 export default function Dashboard() {
   const { user, profile, updateWallet } = useAuth();
   const { connected, connect, balance, address, connecting } = useWallet();
-  const [domains, setDomains] = useState<MyDomain[]>([]);
+  const [domains, setDomains] = useState<KnsDomain[]>([]);
   const [listings, setListings] = useState<MyListing[]>([]);
   const [offers, setOffers] = useState<MyOffer[]>([]);
   const [loading, setLoading] = useState(true);
-  const [editingDomainId, setEditingDomainId] = useState<string | null>(null);
-  const [editAddress, setEditAddress] = useState("");
+  const [domainsLoading, setDomainsLoading] = useState(false);
 
   // Sync wallet address to profile
   useEffect(() => {
@@ -51,22 +51,51 @@ export default function Dashboard() {
     }
   }, [connected, address, user, profile?.wallet_address]);
 
+  // Fetch listings and offers from local DB
   useEffect(() => {
     if (!user) return;
     const fetchData = async () => {
       setLoading(true);
-      const [domainsRes, listingsRes, offersRes] = await Promise.all([
-        supabase.from("domains").select("*").eq("owner_id", user.id).order("registered_at", { ascending: false }),
+      const [listingsRes, offersRes] = await Promise.all([
         supabase.from("listings").select("*, domains(name)").eq("seller_id", user.id).order("created_at", { ascending: false }),
         supabase.from("offers").select("*, domains(name)").eq("offerer_id", user.id).order("created_at", { ascending: false }),
       ]);
-      setDomains(domainsRes.data || []);
       setListings(listingsRes.data || []);
       setOffers(offersRes.data || []);
       setLoading(false);
     };
     fetchData();
   }, [user]);
+
+  // Fetch domains from KNS when wallet is connected
+  useEffect(() => {
+    if (!connected || !address) {
+      setDomains([]);
+      return;
+    }
+
+    const fetchKnsDomains = async () => {
+      setDomainsLoading(true);
+      try {
+        const assets = await getAssetsByOwner(address);
+        const knsDomains: KnsDomain[] = (assets || [])
+          .filter((a: KnsAsset) => a.domain || a.name || a.asset)
+          .map((a: KnsAsset) => ({
+            id: a.id,
+            name: a.domain || a.name || a.asset || "",
+            owner: a.owner || address,
+            verified: a.verified,
+            status: a.status,
+          }));
+        setDomains(knsDomains);
+      } catch (err) {
+        console.error("Failed to fetch KNS domains:", err);
+      }
+      setDomainsLoading(false);
+    };
+
+    fetchKnsDomains();
+  }, [connected, address]);
 
   if (!user) {
     return (
@@ -147,21 +176,31 @@ export default function Dashboard() {
             </div>
           </div>
 
-          {/* My Domains */}
+          {/* My Domains (from KNS) */}
           <div className="rounded-2xl bg-card card-shadow p-6 mb-8">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-foreground">Your Domains</h2>
+              <h2 className="text-lg font-semibold text-foreground">Your .kas Domains</h2>
               <Button asChild variant="outline" size="sm">
                 <Link to="/register">Register New</Link>
               </Button>
             </div>
-            {loading ? (
+            {!connected ? (
+              <div className="text-center py-8">
+                <p className="text-muted-foreground text-sm mb-4">
+                  Connect your KasWare wallet to view your .kas domains from KNS.
+                </p>
+                <Button onClick={connect} size="sm" className="gap-2" disabled={connecting}>
+                  {connecting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wallet className="h-4 w-4" />}
+                  Connect Wallet
+                </Button>
+              </div>
+            ) : domainsLoading ? (
               <div className="flex justify-center py-8">
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : domains.length === 0 ? (
               <p className="text-muted-foreground text-sm py-4">
-                You haven't registered any domains yet.{" "}
+                No .kas domains found for this wallet.{" "}
                 <Link to="/register" className="text-primary hover:underline">Register one now</Link>.
               </p>
             ) : (
@@ -170,104 +209,33 @@ export default function Dashboard() {
                   <thead>
                     <tr className="text-muted-foreground text-left">
                       <th className="pb-3 font-medium">Domain</th>
-                      <th className="pb-3 font-medium">Category</th>
-                      <th className="pb-3 font-medium">Resolves To</th>
-                      <th className="pb-3 font-medium">Registered</th>
-                      <th className="pb-3 font-medium text-right">Actions</th>
+                      <th className="pb-3 font-medium">Status</th>
+                      <th className="pb-3 font-medium text-right">View</th>
                     </tr>
                   </thead>
                   <tbody>
                     {domains.map((d) => (
                       <tr key={d.id} className="border-t border-border hover:bg-muted/50 transition-colors">
                         <td className="py-3 font-medium text-foreground">{d.name}</td>
-                        <td className="py-3 text-muted-foreground">{d.category}</td>
                         <td className="py-3">
-                          {editingDomainId === d.id ? (
-                            <div className="flex items-center gap-1.5">
-                              <input
-                                type="text"
-                                value={editAddress}
-                                onChange={(e) => setEditAddress(e.target.value)}
-                                placeholder="kaspa:qr..."
-                                className="h-8 px-2 w-40 rounded-md bg-input text-foreground placeholder:text-muted-foreground text-xs focus:outline-none focus:ring-1 focus:ring-ring font-mono"
-                              />
-                              <button
-                                className="p-1 rounded-md hover:bg-secondary text-primary"
-                                onClick={async () => {
-                                  const { error } = await supabase
-                                    .from("domains")
-                                    .update({ resolved_address: editAddress || null } as any)
-                                    .eq("id", d.id);
-                                  if (error) {
-                                    toast.error("Failed to update address");
-                                  } else {
-                                    setDomains((prev) =>
-                                      prev.map((dom) =>
-                                        dom.id === d.id ? { ...dom, resolved_address: editAddress || null } : dom
-                                      )
-                                    );
-                                    toast.success(`${d.name} now resolves to ${editAddress || "nothing"}`);
-                                  }
-                                  setEditingDomainId(null);
-                                }}
-                              >
-                                <Check className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                className="p-1 rounded-md hover:bg-secondary text-muted-foreground"
-                                onClick={() => setEditingDomainId(null)}
-                              >
-                                <XIcon className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground font-mono text-xs">
-                              {d.resolved_address
-                                ? `${d.resolved_address.slice(0, 12)}...${d.resolved_address.slice(-6)}`
-                                : "Not set"}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 text-muted-foreground">
-                          {new Date(d.registered_at).toLocaleDateString()}
+                          <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                            d.verified
+                              ? "text-primary bg-primary/10"
+                              : "text-muted-foreground bg-secondary"
+                          }`}>
+                            {d.verified ? "Verified" : d.status || "Active"}
+                          </span>
                         </td>
                         <td className="py-3 text-right">
-                          <div className="flex items-center justify-end gap-1">
-                            <button
-                              className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
-                              title="Edit resolved address"
-                              onClick={() => {
-                                setEditingDomainId(d.id);
-                                setEditAddress(d.resolved_address || "");
-                              }}
-                            >
-                              <Link2 className="h-3.5 w-3.5" />
-                            </button>
-                            {connected && !d.resolved_address && (
-                              <button
-                                className="p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-primary transition-colors"
-                                title="Link current wallet"
-                                onClick={async () => {
-                                  const { error } = await supabase
-                                    .from("domains")
-                                    .update({ resolved_address: address } as any)
-                                    .eq("id", d.id);
-                                  if (error) {
-                                    toast.error("Failed to link wallet");
-                                  } else {
-                                    setDomains((prev) =>
-                                      prev.map((dom) =>
-                                        dom.id === d.id ? { ...dom, resolved_address: address } : dom
-                                      )
-                                    );
-                                    toast.success(`${d.name} linked to your wallet`);
-                                  }
-                                }}
-                              >
-                                <Wallet className="h-3.5 w-3.5" />
-                              </button>
-                            )}
-                          </div>
+                          <a
+                            href={`https://app.knsdomains.org/search?q=${encodeURIComponent(d.name.replace(/\.kas$/, ""))}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 p-1.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                            title="View on KNS"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
                         </td>
                       </tr>
                     ))}
