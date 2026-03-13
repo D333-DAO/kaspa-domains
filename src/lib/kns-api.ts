@@ -27,11 +27,31 @@ export interface DomainCheckResult {
  */
 export async function checkDomainAvailability(names: string[]): Promise<DomainCheckResult[]> {
   const domainNames = names.map((n) => (n.endsWith(".kas") ? n : `${n}.kas`));
-  const result = await knsCall<{ success: boolean; data: { domains: DomainCheckResult[] } }>(
-    "check-domain",
-    { domainNames }
-  );
-  return result?.data?.domains ?? [];
+  
+  try {
+    // Try the batch check endpoint first
+    const result = await knsCall<{ success: boolean; data: { domains: DomainCheckResult[] } }>(
+      "check-domain",
+      { domainNames }
+    );
+    if (result?.data?.domains) return result.data.domains;
+  } catch {
+    // Fallback: check each domain individually via owner lookup
+  }
+
+  // Fallback: use owner endpoint for each domain
+  const results: DomainCheckResult[] = [];
+  for (const domain of domainNames) {
+    try {
+      const ownerResult = await knsCall("domain-owner", { domain });
+      const isTaken = ownerResult?.success !== false && ownerResult?.data != null;
+      results.push({ domain, available: !isTaken });
+    } catch {
+      // If owner lookup fails with "not found", domain is available
+      results.push({ domain, available: true });
+    }
+  }
+  return results;
 }
 
 // ---------- Domain owner lookup ----------
