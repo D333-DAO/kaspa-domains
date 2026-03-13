@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Shield, Zap, Globe, TrendingUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DomainCard from "@/components/DomainCard";
+import HeroGlow from "@/components/HeroGlow";
 import { useFeaturedListings, useMarketplaceStats } from "@/hooks/use-listings";
 
 const FEATURES = [
