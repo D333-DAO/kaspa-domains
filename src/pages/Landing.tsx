@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { ArrowRight, Shield, Zap, Globe, TrendingUp, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DomainCard from "@/components/DomainCard";
+import HeroGlow from "@/components/HeroGlow";
 import { useFeaturedListings, useMarketplaceStats } from "@/hooks/use-listings";
 
 const FEATURES = [
@@ -36,6 +37,7 @@ export default function Landing() {
     <div className="pt-16 pb-20 md:pb-0">
       {/* Hero */}
       <section className="relative overflow-hidden">
+        <HeroGlow />
         <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 pointer-events-none" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-32 lg:py-40">
           <motion.div
