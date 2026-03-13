@@ -174,11 +174,10 @@ export default function Profile() {
           </div>
 
           {/* Stats Row */}
-          <div className="grid grid-cols-3 gap-4">
-            {[
+          <div className="grid grid-cols-2 gap-4">
+{[
               { label: "Domains", value: loading ? "—" : domains.length },
               { label: "Transactions", value: loading ? "—" : transactions.length },
-              { label: "Balance", value: profile?.balance != null ? `${Number(profile.balance).toLocaleString()} KAS` : "—" },
             ].map((s) => (
               <div key={s.label} className="rounded-xl bg-card card-shadow p-4 text-center">
                 <p className="text-xs text-muted-foreground mb-1">{s.label}</p>

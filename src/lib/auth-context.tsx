@@ -8,7 +8,6 @@ interface Profile {
   display_name: string | null;
   wallet_address: string | null;
   avatar_url: string | null;
-  balance: number;
 }
 
 interface AuthState {
