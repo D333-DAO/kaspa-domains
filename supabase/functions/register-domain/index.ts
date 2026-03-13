@@ -90,8 +90,23 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Deduct balance
-    const { data: newBalance, error: balanceError } = await adminClient.rpc("adjust_balance", {
+    // Check balance BEFORE deducting
+    const { data: balanceRow } = await adminClient
+      .from("balances")
+      .select("amount")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    const currentBalance = balanceRow?.amount ?? 0;
+    if (currentBalance < price) {
+      return new Response(JSON.stringify({ error: "Insufficient balance", required: price, current: currentBalance }), {
+        status: 402,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Deduct balance (user has sufficient funds)
+    const { error: balanceError } = await adminClient.rpc("adjust_balance", {
       _user_id: user.id,
       _delta: -price,
     });
@@ -99,42 +114,6 @@ Deno.serve(async (req) => {
     if (balanceError) {
       return new Response(JSON.stringify({ error: "Payment failed" }), {
         status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // adjust_balance uses GREATEST(0, ...) so if balance went to 0 but price > 0, check
-    // We need to verify the user actually had enough balance
-    // Get updated balance to verify
-    const { data: balanceRow } = await adminClient
-      .from("balances")
-      .select("amount")
-      .eq("user_id", user.id)
-      .single();
-
-    // If balance is 0 and price > 0, the user likely didn't have enough funds
-    // Since adjust_balance clamps to 0, we can't distinguish. Let's check pre-balance.
-    // Actually, we need to verify before deducting. Let's refund and re-check.
-    // Better approach: check balance first, then deduct.
-    
-    // For safety, let's check if they had enough by seeing if newBalance >= 0
-    // The function returns GREATEST(0, balance + delta), so if they didn't have enough,
-    // newBalance would be 0 but some amount was still "taken". We should refund.
-    
-    // Actually the adjust_balance function clamps at 0, meaning if balance was 100 and price was 500,
-    // newBalance = 0 and we "took" only 100. This is incorrect. Let's verify pre-balance.
-    
-    // Simpler: check current balance BEFORE deducting
-    // We already deducted, so let's verify: if the original balance was < price, refund and reject
-    const originalBalance = (newBalance as number) + price;
-    if (originalBalance < price) {
-      // Refund what was taken
-      await adminClient.rpc("adjust_balance", {
-        _user_id: user.id,
-        _delta: originalBalance, // restore what was deducted (which was originalBalance since it clamped at 0)
-      });
-      return new Response(JSON.stringify({ error: "Insufficient balance", required: price }), {
-        status: 402,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
