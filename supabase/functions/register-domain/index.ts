@@ -90,28 +90,20 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Check balance BEFORE deducting
-    const { data: balanceRow } = await adminClient
-      .from("balances")
-      .select("amount")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    const currentBalance = balanceRow?.amount ?? 0;
-    if (currentBalance < price) {
-      return new Response(JSON.stringify({ error: "Insufficient balance", required: price, current: currentBalance }), {
-        status: 402,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Deduct balance (user has sufficient funds)
-    const { error: balanceError } = await adminClient.rpc("adjust_balance", {
+    // Atomically deduct balance — raises 'insufficient_funds' if balance too low
+    const { data: newBalance, error: balanceError } = await adminClient.rpc("adjust_balance", {
       _user_id: user.id,
       _delta: -price,
     });
 
     if (balanceError) {
+      const msg = balanceError.message || "";
+      if (msg.includes("insufficient_funds")) {
+        return new Response(JSON.stringify({ error: "Insufficient balance", required: price }), {
+          status: 402,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
       return new Response(JSON.stringify({ error: "Payment failed" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
