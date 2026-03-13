@@ -87,13 +87,11 @@ export default function Register() {
     if (!user) return;
     setRegistering(true);
     try {
-      const { error } = await supabase.from("domains").insert({
-        name: `${checkedName}.kas`,
-        owner_id: user.id,
-        category: categorize(checkedName),
-        length: checkedName.length,
+      const { data, error } = await supabase.functions.invoke("register-domain", {
+        body: { name: checkedName },
       });
       if (error) throw error;
+      if (data?.error) throw new Error(data.error);
       const tier = getPrice(checkedName);
       toast.success(`${checkedName}.kas registered!`, {
         description: `You minted ${checkedName}.kas for ${tier.price.toLocaleString()} KAS.`,
