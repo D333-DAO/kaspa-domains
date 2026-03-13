@@ -36,7 +36,7 @@ export default function Landing() {
     <div className="pt-16 pb-20 md:pb-0">
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 pointer-events-none" />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-24 sm:py-32 lg:py-40">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
@@ -46,7 +46,7 @@ export default function Landing() {
           >
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]">
               The Premier Marketplace for{" "}
-              <span className="text-primary">Kaspa Domains</span>
+              <span className="text-gradient">Kaspa Domains</span>
             </h1>
             <p className="mt-6 text-lg text-muted-foreground max-w-xl">
               Buy, sell, and manage your .kas assets with confidence. Powered by the fastest proof-of-work blockchain.
@@ -114,7 +114,7 @@ export default function Landing() {
       {/* Features */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <h2 className="text-2xl sm:text-3xl font-bold text-foreground text-center mb-12">
-          Why KasNames?
+          Why <span className="text-gradient">KasDomains</span>?
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {FEATURES.map((f, i) => (
@@ -155,7 +155,7 @@ export default function Landing() {
       {/* Footer */}
       <footer className="border-t border-border">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-sm text-muted-foreground">© 2026 KasNames. All rights reserved.</p>
+          <p className="text-sm text-muted-foreground">© 2026 KasDomains. All rights reserved.</p>
           <div className="flex gap-6">
             {["Terms", "Privacy", "Docs"].map((link) => (
               <a key={link} href="#" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
