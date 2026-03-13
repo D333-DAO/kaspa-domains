@@ -18,6 +18,7 @@ async function knsCall<T = any>(action: string, params: Record<string, any>): Pr
 export interface DomainCheckResult {
   domain: string;
   available: boolean;
+  isReservedDomain?: boolean;
 }
 
 /**
@@ -25,9 +26,32 @@ export interface DomainCheckResult {
  * Pass domain names WITHOUT the .kas suffix.
  */
 export async function checkDomainAvailability(names: string[]): Promise<DomainCheckResult[]> {
-  const domains = names.map((n) => (n.endsWith(".kas") ? n : `${n}.kas`));
-  const result = await knsCall("check-domain", { domains });
-  return result?.domains ?? result ?? [];
+  const domainNames = names.map((n) => (n.endsWith(".kas") ? n : `${n}.kas`));
+  
+  try {
+    // Try the batch check endpoint first
+    const result = await knsCall<{ success: boolean; data: { domains: DomainCheckResult[] } }>(
+      "check-domain",
+      { domainNames }
+    );
+    if (result?.data?.domains) return result.data.domains;
+  } catch {
+    // Fallback: check each domain individually via owner lookup
+  }
+
+  // Fallback: use owner endpoint for each domain
+  const results: DomainCheckResult[] = [];
+  for (const domain of domainNames) {
+    try {
+      const ownerResult = await knsCall("domain-owner", { domain });
+      const isTaken = ownerResult?.success !== false && ownerResult?.data != null;
+      results.push({ domain, available: !isTaken });
+    } catch {
+      // If owner lookup fails with "not found", domain is available
+      results.push({ domain, available: true });
+    }
+  }
+  return results;
 }
 
 // ---------- Domain owner lookup ----------

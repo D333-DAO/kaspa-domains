@@ -23,7 +23,10 @@ Deno.serve(async (req) => {
         // POST /api/v1/domains/check
         url = `${KNS_BASE}/domains/check`;
         method = "POST";
-        body = JSON.stringify({ domains: params.domains });
+        body = JSON.stringify({
+          domainNames: params.domainNames,
+          ...(params.address ? { address: params.address } : {}),
+        });
         break;
       }
       case "domain-owner": {
@@ -66,7 +69,18 @@ Deno.serve(async (req) => {
     if (body) fetchOptions.body = body;
 
     const response = await fetch(url, fetchOptions);
-    const data = await response.json();
+    const text = await response.text();
+    
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      console.error("KNS API returned non-JSON:", text.slice(0, 200));
+      return new Response(JSON.stringify({ error: "KNS API returned invalid response" }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     return new Response(JSON.stringify(data), {
       status: response.status,
