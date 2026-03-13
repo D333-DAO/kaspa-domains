@@ -114,7 +114,7 @@ export default function Landing() {
       {/* Features */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
         <h2 className="text-2xl sm:text-3xl font-bold text-foreground text-center mb-12">
-          Why KasNames?
+          Why <span className="text-gradient">KasDomains</span>?
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {FEATURES.map((f, i) => (
