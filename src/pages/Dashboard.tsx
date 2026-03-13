@@ -5,16 +5,17 @@ import { useAuth } from "@/lib/auth-context";
 import { useWallet } from "@/lib/wallet-context";
 import { supabase } from "@/integrations/supabase/client";
 import { KasAddress } from "@/components/KasAddress";
-import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe, Loader2, Link2, Check, X as XIcon } from "lucide-react";
+import { Wallet, Tag, Eye, TrendingUp, Gavel, Pencil, Trash2, LogIn, Globe, Loader2, ExternalLink } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
+import { getAssetsByOwner, type KnsAsset } from "@/lib/kns-api";
 
-interface MyDomain {
+interface KnsDomain {
   id: string;
   name: string;
-  category: string;
-  registered_at: string;
-  resolved_address: string | null;
+  owner: string;
+  verified?: boolean;
+  status?: string;
 }
 
 interface MyListing {
