@@ -46,7 +46,7 @@ export default function Landing() {
           >
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]">
               The Premier Marketplace for{" "}
-              <span className="text-primary">Kaspa Domains</span>
+              <span className="text-gradient">Kaspa Domains</span>
             </h1>
             <p className="mt-6 text-lg text-muted-foreground max-w-xl">
               Buy, sell, and manage your .kas assets with confidence. Powered by the fastest proof-of-work blockchain.
