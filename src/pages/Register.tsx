@@ -33,17 +33,19 @@ export default function Register() {
       const results = await checkDomainAvailability([name]);
       const result = results?.[0];
 
-      if (result?.available === false || result?.available === undefined) {
+      if (result && result.available === true) {
+        setStatus("available");
+      } else {
         // Domain is taken, try to get owner
         try {
           const ownerData = await getDomainOwner(name);
-          setOwnerAddress(ownerData?.owner ?? ownerData?.address ?? null);
+          if (ownerData?.data) {
+            setOwnerAddress(ownerData.data.owner ?? ownerData.data.address ?? null);
+          }
         } catch {
           // ignore owner lookup failure
         }
         setStatus("taken");
-      } else {
-        setStatus("available");
       }
     } catch (err: any) {
       toast.error("Failed to check availability", { description: err.message });
