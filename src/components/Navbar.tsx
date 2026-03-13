@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, LogOut, User, UserCircle } from "lucide-react";
+import logo from "@/assets/logo.png";
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useAuth } from "@/lib/auth-context";
