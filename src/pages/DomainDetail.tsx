@@ -111,7 +111,7 @@ export default function DomainDetail() {
 
               <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
                 <span className="flex items-center gap-1.5">
-                  <User className="h-4 w-4" /> <KasAddress userId={domain.owner_id} truncate={8} />
+                  <User className="h-4 w-4" /> <KasAddress address={domain.resolved_address || domain.owner_id} truncate={8} />
                 </span>
                 <span className="flex items-center gap-1.5">
                   <Clock className="h-4 w-4" /> Listed {new Date(listing.listed_at).toLocaleDateString()}

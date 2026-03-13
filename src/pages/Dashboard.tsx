@@ -128,7 +128,7 @@ export default function Dashboard() {
                 {connected ? (
                   <div>
                     <p className="text-sm text-muted-foreground font-mono break-all">
-                      <KasAddress userId={user?.id} address={address} truncate={16} />
+                      <KasAddress address={address} truncate={16} />
                     </p>
                     <p className="text-sm font-semibold tabular-nums text-foreground mt-1">
                       {balance.toLocaleString()} KAS
