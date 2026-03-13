@@ -1,31 +1,30 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { getPrimaryName } from "@/lib/kns-api";
 
-// Cache resolved names to avoid repeated queries
+// Cache resolved names to avoid repeated API calls
 const nameCache = new Map<string, string | null>();
 
 /**
- * Resolves a user ID (owner_id) to their primary .kas domain name.
- * Returns the shortest owned domain, or null if none found.
+ * Resolves a wallet address to their primary .kas domain name via KNS API.
  */
-export function useKasName(userId: string | null | undefined): {
+export function useKasName(walletAddress: string | null | undefined): {
   kasName: string | null;
   loading: boolean;
 } {
   const [kasName, setKasName] = useState<string | null>(
-    userId ? nameCache.get(userId) ?? null : null
+    walletAddress ? nameCache.get(walletAddress) ?? null : null
   );
-  const [loading, setLoading] = useState(!nameCache.has(userId ?? ""));
+  const [loading, setLoading] = useState(!nameCache.has(walletAddress ?? ""));
 
   useEffect(() => {
-    if (!userId) {
+    if (!walletAddress) {
       setKasName(null);
       setLoading(false);
       return;
     }
 
-    if (nameCache.has(userId)) {
-      setKasName(nameCache.get(userId)!);
+    if (nameCache.has(walletAddress)) {
+      setKasName(nameCache.get(walletAddress)!);
       setLoading(false);
       return;
     }
@@ -34,33 +33,32 @@ export function useKasName(userId: string | null | undefined): {
 
     const resolve = async () => {
       setLoading(true);
-      const { data } = await supabase
-        .from("domains")
-        .select("name")
-        .eq("owner_id", userId)
-        .order("length", { ascending: true })
-        .limit(1);
+      try {
+        const result = await getPrimaryName(walletAddress);
+        if (cancelled) return;
 
-      if (cancelled) return;
-
-      const name = data?.[0]?.name ?? null;
-      nameCache.set(userId, name);
-      setKasName(name);
+        const name = result?.primaryName ?? result?.domain ?? result?.name ?? null;
+        nameCache.set(walletAddress, name);
+        setKasName(name);
+      } catch {
+        if (cancelled) return;
+        nameCache.set(walletAddress, null);
+        setKasName(null);
+      }
       setLoading(false);
     };
 
     resolve();
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [walletAddress]);
 
   return { kasName, loading };
 }
 
 /**
- * Batch-resolve multiple user IDs to .kas names.
- * Returns a map of userId -> kasName.
+ * Batch-resolve multiple wallet addresses to .kas names.
  */
-export function useKasNames(userIds: string[]): {
+export function useKasNames(addresses: string[]): {
   names: Map<string, string>;
   loading: boolean;
 } {
@@ -68,15 +66,14 @@ export function useKasNames(userIds: string[]): {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    const uniqueIds = [...new Set(userIds.filter(Boolean))];
-    if (uniqueIds.length === 0) return;
+    const uniqueAddrs = [...new Set(addresses.filter(Boolean))];
+    if (uniqueAddrs.length === 0) return;
 
-    // Check which IDs we already have cached
-    const uncached = uniqueIds.filter((id) => !nameCache.has(id));
+    const uncached = uniqueAddrs.filter((a) => !nameCache.has(a));
     const cached = new Map<string, string>();
-    uniqueIds.forEach((id) => {
-      const val = nameCache.get(id);
-      if (val) cached.set(id, val);
+    uniqueAddrs.forEach((a) => {
+      const val = nameCache.get(a);
+      if (val) cached.set(a, val);
     });
 
     if (uncached.length === 0) {
@@ -88,39 +85,30 @@ export function useKasNames(userIds: string[]): {
 
     const resolve = async () => {
       setLoading(true);
+      const result = new Map(cached);
 
-      // Fetch all domains owned by these users, pick shortest per owner
-      const { data } = await supabase
-        .from("domains")
-        .select("name, owner_id, length")
-        .in("owner_id", uncached)
-        .order("length", { ascending: true });
+      // Resolve each address via KNS Primary Name API
+      await Promise.allSettled(
+        uncached.map(async (addr) => {
+          try {
+            const data = await getPrimaryName(addr);
+            const name = data?.primaryName ?? data?.domain ?? data?.name ?? null;
+            nameCache.set(addr, name);
+            if (name) result.set(addr, name);
+          } catch {
+            nameCache.set(addr, null);
+          }
+        })
+      );
 
       if (cancelled) return;
-
-      const result = new Map(cached);
-      const seen = new Set<string>();
-
-      (data || []).forEach((d) => {
-        if (!seen.has(d.owner_id)) {
-          seen.add(d.owner_id);
-          nameCache.set(d.owner_id, d.name);
-          result.set(d.owner_id, d.name);
-        }
-      });
-
-      // Mark users with no domains
-      uncached.forEach((id) => {
-        if (!seen.has(id)) nameCache.set(id, null);
-      });
-
       setNames(result);
       setLoading(false);
     };
 
     resolve();
     return () => { cancelled = true; };
-  }, [userIds.join(",")]);
+  }, [addresses.join(",")]);
 
   return { names, loading };
 }

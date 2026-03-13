@@ -10,6 +10,10 @@ declare global {
       getBalance: () => Promise<{ confirmed: number; unconfirmed: number; total: number }>;
       disconnect: () => Promise<void>;
       getNetwork: () => Promise<string>;
+      getPublicKey: () => Promise<string>;
+      buildScript: (type: "KRC20" | "KNS" | "KSPR_KRC721", data: string) => Promise<{ script: string; p2shAddress: string }>;
+      sendKaspa: (toAddress: string, amount: number, options?: any) => Promise<string>;
+      signPskt: (pskt: string) => Promise<string>;
       on: (event: string, handler: (...args: any[]) => void) => void;
       removeListener: (event: string, handler: (...args: any[]) => void) => void;
     };
