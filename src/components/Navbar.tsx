@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Wallet, Menu, X, LayoutDashboard, Store, Tag, Home, PlusCircle, LogIn, LogOut, User, UserCircle } from "lucide-react";
+import logo from "@/assets/logo.png";
 import { Button } from "@/components/ui/button";
 import { useWallet } from "@/lib/wallet-context";
 import { useAuth } from "@/lib/auth-context";
@@ -33,10 +34,7 @@ export default function Navbar() {
       <nav className="fixed top-0 left-0 right-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
         <div className="mx-auto max-w-7xl flex items-center justify-between h-16 px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm">.K</span>
-            </div>
-            <span className="font-bold text-lg text-foreground tracking-tight hidden sm:block">KasNames</span>
+            <img src={logo} alt="KasDomains logo" className="h-9 w-auto" />
           </Link>
 
           <div className="hidden md:flex items-center gap-1">

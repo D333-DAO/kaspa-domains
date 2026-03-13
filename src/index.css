@@ -6,49 +6,49 @@
 
 @layer base {
   :root {
-    --background: 224 15% 11%;
+    --background: 260 25% 8%;
     --foreground: 210 40% 98%;
 
-    --card: 224 15% 14%;
+    --card: 260 25% 11%;
     --card-foreground: 210 40% 98%;
 
-    --popover: 224 15% 14%;
+    --popover: 260 25% 11%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 200 100% 50%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 185 90% 50%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 224 15% 18%;
+    --secondary: 270 40% 20%;
     --secondary-foreground: 210 40% 98%;
 
-    --muted: 224 15% 25%;
-    --muted-foreground: 215 20% 65%;
+    --muted: 260 20% 22%;
+    --muted-foreground: 220 15% 65%;
 
-    --accent: 200 100% 60%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 270 80% 60%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 217 33% 17%;
-    --input: 224 15% 18%;
-    --ring: 200 100% 70%;
+    --border: 260 30% 18%;
+    --input: 270 25% 18%;
+    --ring: 185 90% 60%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 224 15% 9%;
+    --sidebar-background: 260 25% 8%;
     --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 200 100% 50%;
-    --sidebar-primary-foreground: 210 40% 98%;
-    --sidebar-accent: 224 15% 18%;
+    --sidebar-primary: 185 90% 50%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 270 40% 20%;
     --sidebar-accent-foreground: 210 40% 98%;
-    --sidebar-border: 217 33% 17%;
-    --sidebar-ring: 200 100% 70%;
+    --sidebar-border: 260 30% 18%;
+    --sidebar-ring: 185 90% 60%;
 
     /* Custom tokens */
-    --surface: 224 15% 13%;
-    --surface-hover: 224 15% 16%;
-    --kaspa-glow: 200 100% 50%;
+    --surface: 260 25% 12%;
+    --surface-hover: 260 25% 16%;
+    --kaspa-glow: 185 90% 50%;
   }
 }
 
@@ -83,14 +83,14 @@
   }
 
   .card-shadow {
-    box-shadow: 0 0 0 1px hsl(217 33% 17% / 0.5), 0px 2px 4px hsl(0 0% 0% / 0.1);
+    box-shadow: 0 0 0 1px hsl(260 30% 18% / 0.5), 0px 2px 4px hsl(0 0% 0% / 0.1);
   }
 
   .card-shadow-hover {
-    box-shadow: 0 0 0 1px hsl(200 100% 50% / 0.6), 0px 4px 12px hsl(0 0% 0% / 0.2);
+    box-shadow: 0 0 0 1px hsl(185 90% 50% / 0.6), 0px 4px 12px hsl(270 80% 60% / 0.2);
   }
 
   .glow-primary {
-    box-shadow: 0 0 20px hsl(200 100% 50% / 0.15), 0 0 60px hsl(200 100% 50% / 0.05);
+    box-shadow: 0 0 20px hsl(185 90% 50% / 0.15), 0 0 60px hsl(270 80% 60% / 0.1);
   }
 }
