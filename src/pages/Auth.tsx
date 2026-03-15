@@ -167,7 +167,9 @@ export default function Auth() {
                 Sign in with Google
               </Button>
             </>
-          )
+          )}
+
+          <div className="mt-6 text-center space-y-2">
             {mode === "forgot" ? (
               <button
                 onClick={() => setMode("login")}
