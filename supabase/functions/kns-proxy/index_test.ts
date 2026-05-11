@@ -79,7 +79,7 @@ Deno.test("unknown action returns 400 with error envelope", async () => {
   assertEnvelopeSchema(json, { expectError: true });
 });
 
-Deno.test("malformed JSON body returns 500 with error envelope", async () => {
+Deno.test("invalid (non-JSON) request body returns 400 with error envelope", async () => {
   const res = await fetch(FN_URL, {
     method: "POST",
     headers: {
@@ -90,6 +90,6 @@ Deno.test("malformed JSON body returns 500 with error envelope", async () => {
     body: "not-json{",
   });
   const json = await res.json();
-  assertEquals(res.status, 500);
+  assertEquals(res.status, 400, `expected 400, got ${res.status}: ${JSON.stringify(json)}`);
   assertEnvelopeSchema(json, { expectError: true });
 });
