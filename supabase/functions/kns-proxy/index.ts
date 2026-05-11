@@ -56,10 +56,7 @@ Deno.serve(async (req) => {
         break;
       }
       default:
-        return new Response(JSON.stringify({ error: "Unknown action" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return errorEnvelope(400, "Unknown action", `Unsupported action: ${action}`);
     }
 
     const fetchOptions: RequestInit = {
@@ -70,16 +67,13 @@ Deno.serve(async (req) => {
 
     const response = await fetch(url, fetchOptions);
     const text = await response.text();
-    
+
     let data;
     try {
       data = JSON.parse(text);
     } catch {
       console.error("KNS API returned non-JSON:", text.slice(0, 200));
-      return new Response(JSON.stringify({ error: "KNS API returned invalid response" }), {
-        status: 502,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return errorEnvelope(502, "KNS API returned invalid response", "Upstream returned non-JSON body");
     }
 
     // Normalize upstream 404s ("not found") into a successful 200 with null data
@@ -92,9 +86,13 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     console.error("KNS proxy error:", err);
-    return new Response(JSON.stringify({ error: "KNS API request failed" }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return errorEnvelope(500, "KNS API request failed", String(err));
   }
 });
+
+function errorEnvelope(status: number, message: string, error: string) {
+  return new Response(
+    JSON.stringify({ success: false, data: null, message, error }),
+    { status, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+  );
+}

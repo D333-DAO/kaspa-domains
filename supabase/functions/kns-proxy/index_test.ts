@@ -20,25 +20,27 @@ async function callProxy(body: unknown) {
 }
 
 /**
- * Asserts the response body conforms to the normalized envelope:
+ * Asserts the response body conforms to the unified envelope used by kns-proxy:
  *   { success: boolean, data: unknown | null, message: string }
- * Returned by kns-proxy for any upstream 404 ("not found") result.
+ * Error responses additionally include `error: string`.
  */
-function assertNormalized404Schema(json: any) {
-  // Required keys present
+function assertEnvelopeSchema(json: any, opts: { expectError?: boolean } = {}) {
   assert("success" in json, `missing 'success' key: ${JSON.stringify(json)}`);
   assert("data" in json, `missing 'data' key: ${JSON.stringify(json)}`);
   assert("message" in json, `missing 'message' key: ${JSON.stringify(json)}`);
 
-  // Types
   assertEquals(typeof json.success, "boolean", "'success' must be boolean");
   assertEquals(typeof json.message, "string", "'message' must be string");
   assert(json.data === null || typeof json.data === "object", "'data' must be null or object");
-
-  // Semantics for a normalized 404
-  assertEquals(json.success, false, "'success' must be false for not-found");
-  assertEquals(json.data, null, "'data' must be null for not-found");
   assert(json.message.length > 0, "'message' must be non-empty");
+
+  if (opts.expectError) {
+    assertEquals(json.success, false, "'success' must be false for errors");
+    assertEquals(json.data, null, "'data' must be null for errors");
+    assert("error" in json, `missing 'error' key on error envelope: ${JSON.stringify(json)}`);
+    assertEquals(typeof json.error, "string", "'error' must be string");
+    assert(json.error.length > 0, "'error' must be non-empty");
+  }
 }
 
 Deno.test("primary-name for unknown owner returns 200 with normalized 404 envelope", async () => {
@@ -48,7 +50,9 @@ Deno.test("primary-name for unknown owner returns 200 with normalized 404 envelo
   });
 
   assertEquals(status, 200, `expected 200, got ${status}: ${JSON.stringify(json)}`);
-  assertNormalized404Schema(json);
+  assertEnvelopeSchema(json);
+  assertEquals(json.success, false);
+  assertEquals(json.data, null);
 });
 
 Deno.test("domain-owner for nonexistent domain returns 200 with normalized 404 envelope", async () => {
@@ -58,10 +62,28 @@ Deno.test("domain-owner for nonexistent domain returns 200 with normalized 404 e
   });
 
   assertEquals(status, 200, `expected 200, got ${status}: ${JSON.stringify(json)}`);
-  assertNormalized404Schema(json);
+  assertEnvelopeSchema(json);
+  assertEquals(json.success, false);
+  assertEquals(json.data, null);
 });
 
-Deno.test("unknown action still returns 400", async () => {
-  const { status } = await callProxy({ action: "bogus-action", params: {} });
+Deno.test("unknown action returns 400 with error envelope", async () => {
+  const { status, json } = await callProxy({ action: "bogus-action", params: {} });
   assertEquals(status, 400);
+  assertEnvelopeSchema(json, { expectError: true });
+});
+
+Deno.test("malformed JSON body returns 500 with error envelope", async () => {
+  const res = await fetch(FN_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+    },
+    body: "not-json{",
+  });
+  const json = await res.json();
+  assertEquals(res.status, 500);
+  assertEnvelopeSchema(json, { expectError: true });
 });
