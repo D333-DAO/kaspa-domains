@@ -11,9 +11,17 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  let action: string | undefined;
+  let params: Record<string, any> = {};
   try {
-    const { action, params } = await req.json();
+    const parsed = await req.json();
+    action = parsed?.action;
+    params = parsed?.params ?? {};
+  } catch {
+    return errorEnvelope(400, "Invalid request body", "Request body must be valid JSON");
+  }
 
+  try {
     let url: string;
     let method = "GET";
     let body: string | undefined;
