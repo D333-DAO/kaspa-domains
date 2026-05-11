@@ -67,6 +67,12 @@ Deno.test("domain-owner for nonexistent domain returns 200 with normalized 404 e
   assertEquals(json.data, null);
 });
 
+Deno.test("missing action field returns 400 with error envelope", async () => {
+  const { status, json } = await callProxy({ params: {} });
+  assertEquals(status, 400, `expected 400, got ${status}: ${JSON.stringify(json)}`);
+  assertEnvelopeSchema(json, { expectError: true });
+});
+
 Deno.test("unknown action returns 400 with error envelope", async () => {
   const { status, json } = await callProxy({ action: "bogus-action", params: {} });
   assertEquals(status, 400);
