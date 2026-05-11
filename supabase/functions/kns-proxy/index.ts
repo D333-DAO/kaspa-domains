@@ -82,8 +82,12 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Normalize upstream 404s ("not found") into a successful 200 with null data
+    // so client code (e.g. primary-name lookups) doesn't throw on missing records.
+    const status = response.status === 404 ? 200 : response.status;
+
     return new Response(JSON.stringify(data), {
-      status: response.status,
+      status,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
